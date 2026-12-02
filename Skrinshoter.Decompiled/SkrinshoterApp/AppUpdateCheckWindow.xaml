@@ -21,7 +21,7 @@
       <Button Content="Пропустить версию" Command="{Binding SkipVersionCommand}" Padding="10,7" Margin="0,0,8,0"/>
       <Button Content="Позже / закрыть" Click="Later_Click" Padding="10,7" Margin="0,0,8,0"/>
       <Button Content="Отменить загрузку" Command="{Binding CancelDownloadCommand}" Padding="10,7" Margin="0,0,8,0" IsEnabled="{Binding Busy}"/>
-      <Button Content="Скачать и установить" Command="{Binding DownloadNewVersionCommand}" Padding="10,7" FontWeight="SemiBold"/>
+      <Button Content="Обновить и перезапустить" Command="{Binding DownloadNewVersionCommand}" Padding="10,7" FontWeight="SemiBold"/>
     </WrapPanel>
   </Grid>
 </Window>

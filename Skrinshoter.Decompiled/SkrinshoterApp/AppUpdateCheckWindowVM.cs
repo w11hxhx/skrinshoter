@@ -90,7 +90,7 @@ public class AppUpdateCheckWindowVM : LocalizableObservableObject, IDisposable
         }
         Busy = true;
         Progress = 0;
-        Status = "Скачиваем установщик форка. Загрузку можно отменить.";
+        Status = "Скачиваем архив обновления. Загрузку можно отменить.";
         downloadCancellation = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
         string path = null;
         bool started = false;
@@ -103,8 +103,6 @@ public class AppUpdateCheckWindowVM : LocalizableObservableObject, IDisposable
                 Status = "Завершите захват или запись и повторите обновление.";
                 return;
             }
-            // This command is the user's explicit consent. The installer stays interactive
-            // and offers its own Cancel button; there is no silent installation.
             installer.Start(path, AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
             started = true;
             await shutdown.ShutdownAsync();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -13,7 +13,7 @@ namespace SkrinshoterApp;
 public sealed class ForkRelease
 {
     public const string Repository = "w11hxhx/skrinshoter";
-    public const string InstallerName = "Skrinshoter-setup-win-x64.exe";
+    public const string ArchiveName = "Skrinshoter-portable-win-x64.zip";
     public Version Version { get; private set; }
     public string Notes { get; private set; }
     public Uri InstallerUrl { get; private set; }
@@ -29,14 +29,14 @@ public sealed class ForkRelease
         if (tag == null || !Regex.IsMatch(tag, @"^v?\d+\.\d+\.\d+(\.\d+)?$") ||
             !System.Version.TryParse(tag.TrimStart('v'), out var version))
             throw new InvalidDataException("Некорректная версия релиза форка.");
-        var asset = data["assets"]?.FirstOrDefault(x => (string)x["name"] == InstallerName);
-        string expectedUrl = "https://github.com/" + Repository + "/releases/download/" + tag + "/" + InstallerName;
+        var asset = data["assets"]?.FirstOrDefault(x => (string)x["name"] == ArchiveName);
+        string expectedUrl = "https://github.com/" + Repository + "/releases/download/" + tag + "/" + ArchiveName;
         if (asset == null || (string)asset["state"] != "uploaded" ||
             (string)asset["browser_download_url"] != expectedUrl || ((long?)asset["size"] ?? 0) <= 0)
-            throw new InvalidDataException("В релизе пока нет готового установщика форка.");
+            throw new InvalidDataException("В релизе пока нет готового архива форка.");
         string digest = (string)asset["digest"];
         if (digest == null || !Regex.IsMatch(digest, "^sha256:[a-fA-F0-9]{64}$"))
-            throw new InvalidDataException("GitHub не предоставил контрольную сумму установщика.");
+            throw new InvalidDataException("GitHub не предоставил контрольную сумму архива.");
         return new ForkRelease {
             Version = version, Notes = (string)data["body"] ?? "Описание изменений отсутствует.",
             InstallerUrl = new Uri(expectedUrl), Sha256 = digest.Substring(7), Size = (long)asset["size"]
@@ -72,7 +72,7 @@ public sealed class ForkUpdateService
         token = timeout.Token;
         string directory = Path.Combine(Path.GetTempPath(), "Skrinshoter-fork-update-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
-        string path = Path.Combine(directory, ForkRelease.InstallerName);
+        string path = Path.Combine(directory, ForkRelease.ArchiveName);
         try
         {
             using var client = clients.CreateClient(HttpClientConfig.Names.ForkUpdateDownload);
@@ -88,7 +88,7 @@ public sealed class ForkUpdateService
                 while ((count = await source.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) > 0)
                 {
                     received += count;
-                    if (received > release.Size) throw new InvalidDataException("Размер установщика отличается от опубликованного.");
+                    if (received > release.Size) throw new InvalidDataException("Размер архива отличается от опубликованного.");
                     sha.TransformBlock(buffer, 0, count, null, 0);
                     await target.WriteAsync(buffer, 0, count, token).ConfigureAwait(false);
                     progress?.Report((int)(received * 100 / release.Size));
@@ -96,7 +96,7 @@ public sealed class ForkUpdateService
                 sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
                 string actual = BitConverter.ToString(sha.Hash).Replace("-", "");
                 if (received != release.Size || !string.Equals(actual, release.Sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Проверка SHA-256 не пройдена. Установщик не будет запущен.");
+                    throw new InvalidDataException("Проверка SHA-256 не пройдена. Обновление не будет применено.");
             }
             token.ThrowIfCancellationRequested();
             return path;

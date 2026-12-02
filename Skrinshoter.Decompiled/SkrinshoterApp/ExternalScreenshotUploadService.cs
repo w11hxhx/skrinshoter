@@ -37,7 +37,6 @@ public sealed class ExternalScreenshotUploadService
 		new Dictionary<ScreenshotUploadDestination, Provider>
 		{
 			{ ScreenshotUploadDestination.Nuuls, new Provider(ScreenshotUploadDestination.Nuuls, "i.nuuls.com", "https://i.nuuls.com/upload", "") },
-			{ ScreenshotUploadDestination.KappaLol, new Provider(ScreenshotUploadDestination.KappaLol, "kappa.lol", "https://kappa.lol/api/upload", "link") },
 			{ ScreenshotUploadDestination.Xyli, new Provider(ScreenshotUploadDestination.Xyli, "Xyli", "https://img.xyli.eu/upload", "link") },
 			{ ScreenshotUploadDestination.ZeroXl1r, new Provider(ScreenshotUploadDestination.ZeroXl1r, "0xl1r.cfd", "https://0xl1r.cfd/upload", "link") },
 			{ ScreenshotUploadDestination.NoikCloud, new Provider(ScreenshotUploadDestination.NoikCloud, "NoikCloud", "https://noikcloud.xyz/upload", "url") }

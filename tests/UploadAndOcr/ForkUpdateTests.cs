@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -22,9 +22,9 @@ internal static class ForkUpdateTests
             ["tag_name"] = "v4.87.4.99", ["draft"] = false, ["prerelease"] = false,
             ["body"] = "Добавили обновления\nИсправили ошибки\n<TextBlock />",
             ["assets"] = new JArray(new JObject {
-                ["name"] = ForkRelease.InstallerName, ["state"] = "uploaded", ["size"] = payload.Length,
+                ["name"] = ForkRelease.ArchiveName, ["state"] = "uploaded", ["size"] = payload.Length,
                 ["digest"] = "sha256:" + hash,
-                ["browser_download_url"] = "https://github.com/w11hxhx/skrinshoter/releases/download/v4.87.4.99/" + ForkRelease.InstallerName
+                ["browser_download_url"] = "https://github.com/w11hxhx/skrinshoter/releases/download/v4.87.4.99/" + ForkRelease.ArchiveName
             })
         };
         var release = ForkRelease.Parse(data.ToString());

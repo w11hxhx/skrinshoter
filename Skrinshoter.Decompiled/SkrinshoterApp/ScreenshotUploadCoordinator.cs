@@ -12,7 +12,6 @@ public sealed class ScreenshotUploadCoordinator
 {
 	private static readonly ScreenshotUploadDestination[] ExternalDestinations =
 	{
-		ScreenshotUploadDestination.KappaLol,
 		ScreenshotUploadDestination.Xyli,
 		ScreenshotUploadDestination.ZeroXl1r,
 		ScreenshotUploadDestination.NoikCloud,
