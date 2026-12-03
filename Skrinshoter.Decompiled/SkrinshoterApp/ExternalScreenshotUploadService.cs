@@ -39,6 +39,7 @@ public sealed class ExternalScreenshotUploadService
 			{ ScreenshotUploadDestination.Nuuls, new Provider(ScreenshotUploadDestination.Nuuls, "i.nuuls.com", "https://i.nuuls.com/upload", "") },
 			{ ScreenshotUploadDestination.Xyli, new Provider(ScreenshotUploadDestination.Xyli, "Xyli", "https://img.xyli.eu/upload", "link") },
 			{ ScreenshotUploadDestination.ZeroXl1r, new Provider(ScreenshotUploadDestination.ZeroXl1r, "0xl1r.cfd", "https://0xl1r.cfd/upload", "link") },
+			{ ScreenshotUploadDestination.KappaGay, new Provider(ScreenshotUploadDestination.KappaGay, "kappa.gay", "https://kappa.gay/api/upload", "link") },
 			{ ScreenshotUploadDestination.NoikCloud, new Provider(ScreenshotUploadDestination.NoikCloud, "NoikCloud", "https://noikcloud.xyz/upload", "url") }
 		};
 

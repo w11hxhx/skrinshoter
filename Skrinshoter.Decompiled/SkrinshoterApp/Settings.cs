@@ -2605,7 +2605,7 @@ public sealed class Settings
 		UploadScreenshotToAllHotkey = new Hotkey(ModifierKeys.Control, Key.Return);
 		JpegQualityLevel = 80;
 		OpenScreenshotInBrowser = true;
-		ScreenshotUploadDestinations = ScreenshotUploadDestination.All;
+		ScreenshotUploadDestinations = ScreenshotUploadDestination.Defaults;
 		CopyScreenshotLinksToClipboard = true;
 		OpenVideoInBrowser = true;
 		PlaySound = true;

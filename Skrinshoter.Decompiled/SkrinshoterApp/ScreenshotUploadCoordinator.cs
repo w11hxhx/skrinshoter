@@ -14,6 +14,7 @@ public sealed class ScreenshotUploadCoordinator
 	{
 		ScreenshotUploadDestination.Xyli,
 		ScreenshotUploadDestination.ZeroXl1r,
+		ScreenshotUploadDestination.KappaGay,
 		ScreenshotUploadDestination.NoikCloud,
 		ScreenshotUploadDestination.Nuuls
 	};

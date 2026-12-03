@@ -13,5 +13,7 @@ public enum ScreenshotUploadDestination
 	NoikCloud = 16,
 	Nuuls = 32,
 	Custom = 64,
-	All = Skrinshoter | Xyli | ZeroXl1r | NoikCloud | Nuuls | Custom
+	KappaGay = 128,
+	Defaults = Skrinshoter | Xyli | ZeroXl1r | NoikCloud | Nuuls | Custom,
+	All = Defaults | KappaGay
 }
