@@ -31,7 +31,6 @@ public class SettingsNormalizer
 
 	public void Normalize(Settings settings)
 	{
-        if (settings.VideoAnnotationLifetimeSeconds < 1 || settings.VideoAnnotationLifetimeSeconds > 60) settings.VideoAnnotationLifetimeSeconds = 3;
   settings.CustomUploadProviders ??= new System.Collections.ObjectModel.ObservableCollection<CustomUploadProvider>();
 		if (!new[] { 480, 720, 1080, 1440, 2160 }.Contains(settings.VideoResolutionHeight))
 		{
@@ -126,7 +125,7 @@ public class SettingsNormalizer
 		ScreenshotUploadDestination screenshotUploadDestinations = settings.ScreenshotUploadDestinations;
 		if (!settings.ScreenshotUploadDefaultsInitialized)
 		{
-			screenshotUploadDestinations = ScreenshotUploadDestination.All;
+			screenshotUploadDestinations = ScreenshotUploadDestination.Defaults;
 			settings.ScreenshotUploadDefaultsInitialized = true;
 		}
 		if ((screenshotUploadDestinations & ~ScreenshotUploadDestination.All) != 0)
