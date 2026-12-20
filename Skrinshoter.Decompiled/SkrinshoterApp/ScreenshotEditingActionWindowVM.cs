@@ -19,9 +19,6 @@ public class ScreenshotEditingActionWindowVM : LocalizableObservableObject
 	private RelayCommand? copyToClipboardCommand;
 
 	[GeneratedCode("CommunityToolkit.Mvvm.SourceGenerators.RelayCommandGenerator", "8.4.0.0")]
-	private RelayCommand? printCommand;
-
-	[GeneratedCode("CommunityToolkit.Mvvm.SourceGenerators.RelayCommandGenerator", "8.4.0.0")]
 	private RelayCommand? saveToFileCommand;
 
 	[GeneratedCode("CommunityToolkit.Mvvm.SourceGenerators.RelayCommandGenerator", "8.4.0.0")]
@@ -33,7 +30,6 @@ public class ScreenshotEditingActionWindowVM : LocalizableObservableObject
 
 	public string CopyToClipboardToolTip => Resources.ScreenshotEditing_CopyToClipboardToolTip + " (Ctrl+C, Ctrl+Insert)";
 
-	public string PrintToolTip => Resources.ScreenshotEditing_PrintToolTip + " (Ctrl+P)";
 
 	public string SaveToFileToolTip => Resources.ScreenshotEditing_SaveToFileToolTip + " (Ctrl+S)";
 
@@ -48,10 +44,6 @@ public class ScreenshotEditingActionWindowVM : LocalizableObservableObject
 	[GeneratedCode("CommunityToolkit.Mvvm.SourceGenerators.RelayCommandGenerator", "8.4.0.0")]
 	[ExcludeFromCodeCoverage]
 	public IRelayCommand CopyToClipboardCommand => copyToClipboardCommand ?? (copyToClipboardCommand = new RelayCommand(CopyToClipboard));
-
-	[GeneratedCode("CommunityToolkit.Mvvm.SourceGenerators.RelayCommandGenerator", "8.4.0.0")]
-	[ExcludeFromCodeCoverage]
-	public IRelayCommand PrintCommand => printCommand ?? (printCommand = new RelayCommand(Print));
 
 	[GeneratedCode("CommunityToolkit.Mvvm.SourceGenerators.RelayCommandGenerator", "8.4.0.0")]
 	[ExcludeFromCodeCoverage]
@@ -86,12 +78,6 @@ public class ScreenshotEditingActionWindowVM : LocalizableObservableObject
 	private void CopyToClipboard()
 	{
 		ActionSelected?.Invoke(this, new ScreenshotEditingActionSelectedEventArgs(ScreenshotEditingAction.CopyToClipboard));
-	}
-
-	[RelayCommand]
-	private void Print()
-	{
-		ActionSelected?.Invoke(this, new ScreenshotEditingActionSelectedEventArgs(ScreenshotEditingAction.Print));
 	}
 
 	[RelayCommand]

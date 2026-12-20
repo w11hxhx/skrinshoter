@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.CodeDom.Compiler;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -16,6 +16,9 @@ namespace SkrinshoterApp;
 
 public class VideoRecordingControlWindowVM : LocalizableObservableObject
 {
+    public event EventHandler DrawingRequested;
+    private IRelayCommand toggleDrawingCommand;
+    public IRelayCommand ToggleDrawingCommand => toggleDrawingCommand ??= new RelayCommand(() => DrawingRequested?.Invoke(this, EventArgs.Empty));
 	private readonly IMediator mediator;
 
 	private readonly Func<bool> cancelConfirmation;
@@ -60,7 +63,6 @@ public class VideoRecordingControlWindowVM : LocalizableObservableObject
 
 	public SelectAudioDevicesVM SelectAudioDevicesVM { get; }
 
-	public SelectCameraDevicesVM SelectCameraDevicesVM { get; }
 
 	public AudioLevelMeter InputAudioLevelMeter { get; }
 
@@ -78,11 +80,8 @@ public class VideoRecordingControlWindowVM : LocalizableObservableObject
 
 	public string CancelToolTip => Resources.VideoRecording_CancelToolTip;
 
-	public string TurnOffCameraToolTip => Resources.VideoRecording_TurnOffCameraToolTip;
 
-	public string TurnOnCameraToolTip => Resources.VideoRecording_TurnOnCameraToolTip;
 
-	public string SelectCameraToolTip => Resources.VideoRecording_SelectCameraToolTip;
 
 	public string MuteMicrophoneToolTip => Resources.VideoRecording_MuteMicrophoneToolTip;
 
@@ -250,11 +249,10 @@ public class VideoRecordingControlWindowVM : LocalizableObservableObject
 	[ExcludeFromCodeCoverage]
 	public IAsyncRelayCommand CancelCommand => cancelCommand ?? (cancelCommand = new AsyncRelayCommand(Cancel));
 
-	public VideoRecordingControlWindowVM(Settings settings, SelectAudioDevicesVM selectAudioDevicesVM, SelectCameraDevicesVM selectCameraDevicesVM, AudioLevelMeter inputAudioLevelMeter, AudioLevelMeter outputAudioLevelMeter, IMediator mediator, Func<bool> cancelConfirmation)
+	public VideoRecordingControlWindowVM(Settings settings, SelectAudioDevicesVM selectAudioDevicesVM, AudioLevelMeter inputAudioLevelMeter, AudioLevelMeter outputAudioLevelMeter, IMediator mediator, Func<bool> cancelConfirmation)
 	{
 		Settings = settings;
 		SelectAudioDevicesVM = selectAudioDevicesVM;
-		SelectCameraDevicesVM = selectCameraDevicesVM;
 		InputAudioLevelMeter = inputAudioLevelMeter;
 		OutputAudioLevelMeter = outputAudioLevelMeter;
 		this.mediator = mediator;

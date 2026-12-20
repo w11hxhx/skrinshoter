@@ -46,7 +46,8 @@ public class ScreenshotEditor
 		undoManager.ObjectAdded += UndoManager_ObjectAdded;
 		foreach (OverlayWindow window in overlayWindowManager.Windows)
 		{
-			window.MouseLeftButtonDown += OverlayWindow_MouseLeftButtonDown;
+			window.PreviewMouseLeftButtonDown += OverlayWindow_PreviewMouseLeftButtonDown;
+            window.MouseLeftButtonDown += OverlayWindow_MouseLeftButtonDown;
 		}
 		foreach (OverlayWindowVM windowVM in overlayWindowManager.WindowVMs)
 		{
@@ -151,16 +152,32 @@ public class ScreenshotEditor
 		lastAddedVisualObjectVM = e.VisualObject;
 	}
 
+    private void OverlayWindow_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        // Handle before move and resize handlers capture the mouse.
+        var window = (OverlayWindow)sender;
+        if (window.DrawingCanvas.IsMouseOver && TryDrawOver((OverlayWindowVM)window.DataContext,
+            stateManager.State, Keyboard.Modifiers))
+            e.Handled = true;
+    }
+
 	private void OverlayWindow_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
 	{
 		OverlayWindowVM overlayWindowVM = (sender as OverlayWindow).DataContext as OverlayWindowVM;
-		if (stateManager.State == OverlayWindowState.DrawingToolSelected && overlayWindowVM.FloatingObject is VisualObjectVM visualObjectVM)
-		{
-			overlayWindowVM.FloatingObject = null;
-			visualObjectVM.NeedsInteractiveDrawing = true;
-			overlayWindowVM.VisualObjects.Insert(visualObjectVM.GetInsertZIndex(), visualObjectVM);
-			e.Handled = true;
-		}
+        if (TryStartDrawing(overlayWindowVM, stateManager.State)) e.Handled = true;
+    }
+
+    internal static bool TryDrawOver(OverlayWindowVM overlay, OverlayWindowState state, ModifierKeys modifiers)
+        => modifiers == ModifierKeys.Control && TryStartDrawing(overlay, state);
+
+    private static bool TryStartDrawing(OverlayWindowVM overlay, OverlayWindowState state)
+    {
+        if (state != OverlayWindowState.DrawingToolSelected || !(overlay.FloatingObject is VisualObjectVM item))
+            return false;
+        overlay.FloatingObject = null;
+        item.NeedsInteractiveDrawing = true;
+        overlay.VisualObjects.Insert(item.GetInsertZIndex(), item);
+        return true;
 	}
 
 	internal void OverlayWindow_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)

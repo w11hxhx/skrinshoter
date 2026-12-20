@@ -1,67 +1,45 @@
 using System;
-using System.Diagnostics;
-using System.IO;
+using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SkrinshoterApp;
 
 internal static class GoogleLensBrowserSearch
 {
-    internal static async Task OpenAsync(string imagePath)
+    private static readonly HttpClient Client = new HttpClient(new HttpClientHandler
     {
-        string directory = Path.Combine(Path.GetTempPath(), "Skrinshoter-Lens");
-        Directory.CreateDirectory(directory);
-        foreach (string oldPage in Directory.EnumerateFiles(directory, "*.html"))
-        {
-            if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(oldPage), "N", out _) &&
-                File.GetLastWriteTimeUtc(oldPage) < DateTime.UtcNow.AddMinutes(-10))
-                DeletePage(oldPage);
-        }
+        AllowAutoRedirect = false,
+        UseCookies = false
+    }) { Timeout = TimeSpan.FromSeconds(8) };
 
-        string image = await Task.Run(() => Convert.ToBase64String(File.ReadAllBytes(imagePath)));
-        string page = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".html");
-        const string template = """
-            <!doctype html>
-            <html lang="ru">
-            <meta charset="utf-8">
-            <title>Google Lens</title>
-            <p>Отправка снимка в Google Lens…</p>
-            <form id="lens" action="https://lens.google.com/upload" method="post" enctype="multipart/form-data">
-              <input id="image" name="encoded_image" type="file" accept="image/png" required>
-              <button>Отправить в Google Lens</button>
-            </form>
-            <script>
-              const bytes = Uint8Array.from(atob("SCREENSHOT_BASE64"), character => character.charCodeAt(0));
-              const selection = new DataTransfer();
-              selection.items.add(new File([bytes], "screenshot.png", { type: "image/png" }));
-              document.getElementById("image").files = selection.files;
-              document.getElementById("lens").requestSubmit();
-            </script>
-            </html>
-            """;
-        try
-        {
-            File.WriteAllText(page, template.Replace("SCREENSHOT_BASE64", image));
-            using var process = Process.Start(new ProcessStartInfo(page) { UseShellExecute = true });
-        }
-        catch
-        {
-            DeletePage(page);
-            throw;
-        }
-        _ = DeleteLaterAsync(page);
+    internal static bool TryParseLink(string link, out Uri image) =>
+        Uri.TryCreate(link, UriKind.Absolute, out image) &&
+        (image.Scheme == Uri.UriSchemeHttps || image.Scheme == Uri.UriSchemeHttp) &&
+        image.IsDefaultPort && image.UserInfo.Length == 0 && !image.IsLoopback &&
+        image.HostNameType == UriHostNameType.Dns && image.Host.Contains(".") &&
+        !image.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase);
+
+    // These two hosts return a viewer page at /id and the actual bytes at /raw/id.
+    internal static Uri DirectImage(Uri link)
+    {
+        if ((link.Host == "img.xyli.eu" || link.Host == "0xl1r.cfd") &&
+            link.Segments.Length == 2 && !link.AbsolutePath.EndsWith("/"))
+            return new UriBuilder(link) { Path = "/raw" + link.AbsolutePath }.Uri;
+        return link;
     }
 
-    private static async Task DeleteLaterAsync(string page)
+    internal static async Task<bool> IsImageAsync(Uri image, CancellationToken token)
     {
-        await Task.Delay(TimeSpan.FromMinutes(10)).ConfigureAwait(false);
-        DeletePage(page);
+        using var request = new HttpRequestMessage(HttpMethod.Get, image);
+        request.Headers.UserAgent.ParseAdd("Skrinshoter/1.0");
+        using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
+            .ConfigureAwait(false);
+        var type = response.Content.Headers.ContentType?.MediaType;
+        return response.IsSuccessStatusCode && response.Content.Headers.ContentLength != 0 &&
+            type?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
     }
 
-    private static void DeletePage(string page)
-    {
-        try { File.Delete(page); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
-    }
+    internal static Uri ResultsUrl(Uri image) =>
+        new Uri("https://lens.google.com/uploadbyurl?url=" + Uri.EscapeDataString(image.AbsoluteUri));
 }

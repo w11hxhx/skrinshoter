@@ -26,7 +26,7 @@
         <Image Source="{StaticResource ScreenshotEditingActionWindowSaveToFileImage}" />
       </Button>
       <Button local:EditorButton.Key="RecognizeText" Command="{Binding RecognizeTextCommand}" ToolTip="Распознать текст и скопировать"><TextBlock Text="Тт" FontSize="16" FontWeight="Bold" /></Button>
-      <Button local:EditorButton.Key="ImageSearch" Command="{Binding ImageSearchCommand}" ToolTip="Поиск по фото"><TextBlock Text="⌕" FontSize="23" /></Button>
+      <Button local:EditorButton.Key="ImageSearch" Command="{Binding ImageSearchCommand}" ToolTip="Поиск по фото. Если включён Google Lens, снимок отправляется на все встроенные и активные пользовательские хостинги."><TextBlock Text="⌕" FontSize="23" /></Button>
       <Separator />
       <Button local:EditorButton.Key="Close" Command="{Binding CloseCommand}" ToolTip="{Binding CloseToolTip}">
         <Image Source="{StaticResource ScreenshotEditingActionWindowCloseImage}" />

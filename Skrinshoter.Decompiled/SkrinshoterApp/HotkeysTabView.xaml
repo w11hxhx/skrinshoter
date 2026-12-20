@@ -31,7 +31,10 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="10" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="10" /><RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
+          <TextBlock Grid.Row="14" Text="Скриншот с прокруткой" />
+          <local:HotkeyBox Grid.Row="14" Grid.Column="2" Hotkey="{Binding Settings.ScrollingScreenshotHotkey}" />
           <TextBlock Grid.Row="0" Text="{Binding Path=(props:Resources.Settings_Hotkeys_AreaScreenshot)}" />
           <local:HotkeyBox Grid.Row="0" Grid.Column="2" Hotkey="{Binding Settings.AreaScreenshotHotkey}" />
           <TextBlock Grid.Row="2" Text="{Binding Path=(props:Resources.Settings_Hotkeys_ActiveWindowScreenshot)}" />

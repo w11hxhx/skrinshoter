@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -49,7 +49,8 @@ public class KeyboardHotkeyService : IHostedService
 							3 => keyboardHotkeyService.ActiveMonitorScreenshotHotkeyHandler, 
 							4 => keyboardHotkeyService.DesktopScreenshotHotkeyHandler, 
 							5 => keyboardHotkeyService.RecordVideoHotkeyHandler, 
-							6 => keyboardHotkeyService.PauseVideoHotkeyHandler, 
+							6 => keyboardHotkeyService.PauseVideoHotkeyHandler,
+							7 => keyboardHotkeyService.ScrollingScreenshotHotkeyHandler,
 							_ => throw new InvalidOperationException($"Unknown hotkey id: {hotkeyId}"), 
 						})().GetAwaiter();
 						if (!awaiter.IsCompleted)
@@ -167,6 +168,7 @@ public class KeyboardHotkeyService : IHostedService
 			RegisterHotkey(settings.DesktopScreenshotHotkey, 4);
 			RegisterHotkey(settings.RecordVideoHotkey, 5);
 			RegisterHotkey(settings.PauseVideoHotkey, 6);
+            RegisterHotkey(settings.ScrollingScreenshotHotkey, 7);
 			settingsManager.SettingsChanged += SettingsManager_SettingsChanged;
 			keyboardHotkeyMonitor.HotkeyPressed += KeyboardHotkeyMonitor_HotkeyPressed;
 			isStarted = true;
@@ -187,6 +189,7 @@ public class KeyboardHotkeyService : IHostedService
 			UnregisterHotkey(settings.DesktopScreenshotHotkey);
 			UnregisterHotkey(settings.RecordVideoHotkey);
 			UnregisterHotkey(settings.PauseVideoHotkey);
+            UnregisterHotkey(settings.ScrollingScreenshotHotkey);
 			isStarted = false;
 			return Task.CompletedTask;
 		});
@@ -204,36 +207,7 @@ public class KeyboardHotkeyService : IHostedService
 		{
 			if (isStarted)
 			{
-				if (e.Old.AreaScreenshotHotkey != e.New.AreaScreenshotHotkey)
-				{
-					UnregisterHotkey(e.Old.AreaScreenshotHotkey);
-					RegisterHotkey(e.New.AreaScreenshotHotkey, 1);
-				}
-				if (e.Old.ActiveWindowScreenshotHotkey != e.New.ActiveWindowScreenshotHotkey)
-				{
-					UnregisterHotkey(e.Old.ActiveWindowScreenshotHotkey);
-					RegisterHotkey(e.New.ActiveWindowScreenshotHotkey, 2);
-				}
-				if (e.Old.ActiveMonitorScreenshotHotkey != e.New.ActiveMonitorScreenshotHotkey)
-				{
-					UnregisterHotkey(e.Old.ActiveMonitorScreenshotHotkey);
-					RegisterHotkey(e.New.ActiveMonitorScreenshotHotkey, 3);
-				}
-				if (e.Old.DesktopScreenshotHotkey != e.New.DesktopScreenshotHotkey)
-				{
-					UnregisterHotkey(e.Old.DesktopScreenshotHotkey);
-					RegisterHotkey(e.New.DesktopScreenshotHotkey, 4);
-				}
-				if (e.Old.RecordVideoHotkey != e.New.RecordVideoHotkey)
-				{
-					UnregisterHotkey(e.Old.RecordVideoHotkey);
-					RegisterHotkey(e.New.RecordVideoHotkey, 5);
-				}
-				if (e.Old.PauseVideoHotkey != e.New.PauseVideoHotkey)
-				{
-					UnregisterHotkey(e.Old.PauseVideoHotkey);
-					RegisterHotkey(e.New.PauseVideoHotkey, 6);
-				}
+				UpdateBindings(e.Old, e.New, UnregisterHotkey, RegisterHotkey);
 			}
 			uIThreadAttribute.OnExit();
 		}
@@ -289,6 +263,11 @@ public class KeyboardHotkeyService : IHostedService
 		return mediator.Send((IRequest<Unit>)new RecordVideoCommand(), default(CancellationToken));
 	}
 
+    private Task ScrollingScreenshotHotkeyHandler()
+    {
+        return mediator.Send((IRequest<Unit>)new MakeScrollingCaptureCommand(), CancellationToken.None);
+    }
+
 	private Task PauseVideoHotkeyHandler()
 	{
 		if (operationStateProvider.IsRecording)
@@ -298,6 +277,20 @@ public class KeyboardHotkeyService : IHostedService
 		}
 		return Task.CompletedTask;
 	}
+
+    internal static void UpdateBindings(Settings before, Settings after, Action<Hotkey> remove, Action<Hotkey,int> add)
+    {
+        static Hotkey[] Keys(Settings s) => new[] { s.AreaScreenshotHotkey, s.ActiveWindowScreenshotHotkey,
+            s.ActiveMonitorScreenshotHotkey, s.DesktopScreenshotHotkey, s.RecordVideoHotkey,
+            s.PauseVideoHotkey, s.ScrollingScreenshotHotkey };
+        var oldKeys = Keys(before);
+        var newKeys = Keys(after);
+        // Release all changed bindings first, including both halves of a swap.
+        for (int i = 0; i < oldKeys.Length; i++)
+            if (oldKeys[i] != newKeys[i]) remove(oldKeys[i]);
+        for (int i = 0; i < newKeys.Length; i++)
+            if (oldKeys[i] != newKeys[i]) add(newKeys[i], i + 1);
+    }
 
 	private void RegisterHotkey(Hotkey hotkey, int hotkeyId)
 	{

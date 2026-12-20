@@ -2,7 +2,6 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Windows.Threading;
 using AudioDevices;
-using CameraCapture;
 using KeyboardHook;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,8 +48,6 @@ public class Startup
 		services.AddSingleton((IServiceProvider sp) => new AudioDeviceEnumerator(subscribeToChanges: true, sp.GetRequiredService<ILoggerFactory>()));
 		services.AddSingleton<AudioDeviceResolver>();
 		services.AddSingleton((Func<IServiceProvider, Func<AudioCaptureSession>>)((IServiceProvider sp) => () => ActivatorUtilities.CreateInstance<AudioCaptureSession>(sp, Array.Empty<object>())));
-		services.AddSingleton<MediaFoundationInitializer>();
-		services.AddSingleton<CameraDeviceMonitor>();
 		services.AddSingleton<UserQuotaService>();
 		services.AddSingleton<AppUpdateChecker>();
 		services.AddSingleton<ForkUpdateService>();
@@ -90,7 +87,6 @@ public class Startup
 		}
 		services.AddSingleton<SettingsNormalizer>();
 		services.AddSingleton<SettingsManager>();
-		services.AddSingleton<CameraMicrophoneLinker>();
 		services.AddSingleton<TrialStateStorage>();
 		services.AddSingleton<TrialStateManager>();
 		services.AddSingleton<NotifyIcon>();
@@ -98,7 +94,6 @@ public class Startup
 		services.AddSingleton<SettingsWindow>();
 		services.AddSingleton<SettingsWindowVM>();
 		services.AddSingleton<SelectAudioDevicesVM>();
-		services.AddSingleton<SelectCameraDevicesVM>();
 		services.AddSingleton<VideoRecordingWindowManager>();
 		services.AddSingleton<VideoRecordingMutedMicrophoneWarningManager>();
 		services.AddSingleton<ScreenshotEditingWindowManager>();

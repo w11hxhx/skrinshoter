@@ -42,18 +42,18 @@ internal class FilePostUploader
 
 	public async Task Upload()
 	{
-		MultipartFormDataContent multipartFormDataContent = new MultipartFormDataContent("----MyBoundary" + DateTime.Now.Ticks.ToString("x"));
+		using MultipartFormDataContent multipartFormDataContent = new MultipartFormDataContent("----MyBoundary" + DateTime.Now.Ticks.ToString("x"));
 		foreach (KeyValuePair<string, string> additionalField in additionalFields)
 		{
 			multipartFormDataContent.Add(new StringContent(additionalField.Value), additionalField.Key);
 		}
-		using FileStream fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+		using FileStream fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
 		long fileLength = fileStream.Length;
 		ProgressableStreamContent progressableStreamContent = new ProgressableStreamContent(fileStream, new SynchronousProgress<long>((long bytes) =>
 		{
-			int obj = (int)(bytes * 100 / fileLength);
+			int obj = (int)(bytes * 100 / Math.Max(1L, fileLength));
 			onProgress?.Invoke(obj);
-		}));
+		}), bufferSize: 81920, cancellationToken: cancellationToken);
 		progressableStreamContent.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data")
 		{
 			Name = "\"" + requestFileName + "\"",
@@ -61,7 +61,7 @@ internal class FilePostUploader
 		};
 		progressableStreamContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
 		multipartFormDataContent.Add(progressableStreamContent);
-		HttpResponseMessage httpResponseMessage = await httpClient.PostAsync(urlPath, multipartFormDataContent, cancellationToken);
+		using HttpResponseMessage httpResponseMessage = await httpClient.PostAsync(urlPath, multipartFormDataContent, cancellationToken);
 		if (!httpResponseMessage.IsSuccessStatusCode)
 		{
 			if (httpResponseMessage.StatusCode == (HttpStatusCode)507)

@@ -27,14 +27,11 @@
       <Button local:EditorButton.Key="CopyToClipboard" Command="{Binding CopyToClipboardCommand}" ToolTip="{Binding CopyToClipboardToolTip}">
         <Image Source="{StaticResource ScreenshotEditingActionWindowCopyToClipboardImage}" />
       </Button>
-      <Button local:EditorButton.Key="Print" Command="{Binding PrintCommand}" ToolTip="{Binding PrintToolTip}">
-        <Image Source="{StaticResource ScreenshotEditingActionWindowPrintImage}" />
-      </Button>
       <Button local:EditorButton.Key="SaveToFile" Command="{Binding SaveToFileCommand}" ToolTip="{Binding SaveToFileToolTip}">
         <Image Source="{StaticResource ScreenshotEditingActionWindowSaveToFileImage}" />
       </Button>
       <Button Command="{Binding RecognizeTextCommand}" ToolTip="Распознать текст и скопировать" local:EditorButton.Key="RecognizeText"><TextBlock Text="Тт" FontSize="16" FontWeight="Bold" /></Button>
-      <Button Command="{Binding ImageSearchCommand}" ToolTip="Поиск по фото" local:EditorButton.Key="ImageSearch"><TextBlock Text="⌕" FontSize="23" /></Button>
+      <Button Command="{Binding ImageSearchCommand}" ToolTip="Поиск по фото. Если включён Google Lens, снимок отправляется на все встроенные и активные пользовательские хостинги." local:EditorButton.Key="ImageSearch"><TextBlock Text="⌕" FontSize="23" /></Button>
       <Separator />
       <Button local:EditorButton.Key="Close" Command="{Binding CloseCommand}" ToolTip="{Binding CloseToolTip}">
         <Image Source="{StaticResource ScreenshotEditingActionWindowCloseImage}" />

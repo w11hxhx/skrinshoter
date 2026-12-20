@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using SkrinshoterApp.BackgroundServices;
@@ -41,16 +42,33 @@ public class CloudFileUploadService
 		this.httpClientFactory = httpClientFactory;
 	}
 
-	public async Task<string> UploadFile(string filePath, CloudFileUploadType fileType, string baseFileName, string fileExtension, string windowTitle, bool isScrollingCapture = false, bool respectSilentMode = true, bool copyLinkToClipboard = true)
+	public Task<string> UploadFile(string filePath, CloudFileUploadType fileType, string baseFileName, string fileExtension, string windowTitle, bool isScrollingCapture = false, bool respectSilentMode = true, bool copyLinkToClipboard = true)
+	{
+		return UploadCoreAsync(filePath, fileType, baseFileName, fileExtension, windowTitle, isScrollingCapture,
+			respectSilentMode, copyLinkToClipboard, forSearch: false, CancellationToken.None);
+	}
+
+	internal Task<string> UploadSearchImageAsync(string path, CancellationToken token)
+	{
+		return UploadCoreAsync(path, CloudFileUploadType.Screenshot, "screenshot", ".png", "",
+			isScrollingCapture: false, respectSilentMode: true, copyLinkToClipboard: false, forSearch: true, token);
+	}
+
+	private async Task<string> UploadCoreAsync(string filePath, CloudFileUploadType fileType, string baseFileName,
+		string fileExtension, string windowTitle, bool isScrollingCapture, bool respectSilentMode,
+		bool copyLinkToClipboard, bool forSearch, CancellationToken cancellationToken)
 	{
 		string uploadId = Guid.NewGuid().ToString("B").ToUpperInvariant();
 		using HttpClient uploadClient = httpClientFactory.CreateClient(HttpClientConfig.Names.FileChunkUploader);
 		uploadClient.DefaultRequestHeaders.Add("X-Skr-Auth", Convert.ToBase64String(new SkrAes128(uploadId).Encode()));
+		cancellationToken.ThrowIfCancellationRequested();
+		using var registration = cancellationToken.Register(uploadClient.CancelPendingRequests);
 		string text = await GetFileUID(uploadClient);
+		cancellationToken.ThrowIfCancellationRequested();
 		string fileUid = GetDatedUID(text);
 		string url = GetFileSaveShortUrl(text, fileType);
 		SkrApiFileUpload fileUpload = new SkrApiFileUpload(uploadId, baseFileName, filePath, fileUid, (int)fileType, url, fileExtension, windowTitle, isScrollingCapture, uploadClient);
-		IProgressSession session = progressWindowService.TryShow(Resources.Progress_UploadingFileToCloud, !respectSilentMode || !settings.SilentMode);
+		IProgressSession session = progressWindowService.TryShow(Resources.Progress_UploadingFileToCloud, !forSearch && (!respectSilentMode || !settings.SilentMode), externalToken: cancellationToken);
 		try
 		{
 			try
@@ -78,6 +96,7 @@ public class CloudFileUploadService
 					}
 				}
 				await fileUpload.StartAsync(session.Token);
+				cancellationToken.ThrowIfCancellationRequested();
 				if (!(await new SkrApiCheckCloudFileUploadedOk(fileUid, uploadClient).StartAsync()))
 				{
 					throw new Exception("Upload verification for id " + fileUid + " has been failed.");
@@ -92,7 +111,7 @@ public class CloudFileUploadService
 				logger.LogInformation("File upload to cloud canceled");
 				throw;
 			}
-			catch (CloudStorageQuotaExceededException)
+			catch (CloudStorageQuotaExceededException) when (!forSearch)
 			{
 				notificationService.ShowError(Resources.Notify_CloudStorageQuotaExceeded_DeleteOnly, (NotificationOptions x) =>
 				{
@@ -104,6 +123,9 @@ public class CloudFileUploadService
 			{
 				userQuotaService.Update();
 			}
+			// The short link opens the viewer. Lens needs the public PNG used by that page.
+			if (forSearch)
+				return ProductUrl.Resolve("https://skrinshoter.ru") + "/s/" + fileUid + ".png?view=1";
 			return url;
 		}
 		finally

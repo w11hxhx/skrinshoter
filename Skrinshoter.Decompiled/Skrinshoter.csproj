@@ -56,7 +56,6 @@
     <Page Remove="SkrinshoterApp\SelectionHintObject.xaml" />
     <Page Remove="SkrinshoterApp\SettingsWindow.xaml" />
     <Page Remove="SkrinshoterApp\TextObject.xaml" />
-    <Page Remove="SkrinshoterApp\VideoRecordingCameraWindow.xaml" />
     <Page Remove="SkrinshoterApp\VideoRecordingCancelConfirmationWindow.xaml" />
     <Page Remove="SkrinshoterApp\VideoRecordingControlWindow.xaml" />
     <Page Remove="SkrinshoterApp\VideoRecordingLowDiskSpaceWindow.xaml" />
@@ -136,7 +135,6 @@
     <Page Include="SkrinshoterApp\SelectionHintObject.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="wpf/screenshotediting/visualobjects/selectionhintobject.xaml" />
     <Page Include="SkrinshoterApp\SettingsWindow.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="wpf/settings/settingswindow.xaml" />
     <Page Include="SkrinshoterApp\TextObject.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="wpf/screenshotediting/visualobjects/textobject.xaml" />
-    <Page Include="SkrinshoterApp\VideoRecordingCameraWindow.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="wpf/videorecording/videorecordingcamerawindow.xaml" />
     <Page Include="SkrinshoterApp\VideoRecordingCancelConfirmationWindow.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="wpf/videorecording/videorecordingcancelconfirmationwindow.xaml" />
     <Page Include="SkrinshoterApp\VideoRecordingControlWindow.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="wpf/videorecording/videorecordingcontrolwindow.xaml" />
     <Page Include="SkrinshoterApp\VideoRecordingLowDiskSpaceWindow.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="wpf/videorecording/videorecordinglowdiskspacewindow.xaml" />
@@ -195,5 +193,8 @@
     <Reference Include="System.Printing" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Updater/Skrinshoter.Update.csproj" />
   </ItemGroup>
 </Project>

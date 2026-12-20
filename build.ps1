@@ -55,6 +55,7 @@ $buildOutput = Join-Path $repoRoot "Skrinshoter.Decompiled\bin\$Configuration\ne
 $requiredFiles = @(
     'Skrinshoter.exe',
     'Skrinshoter.exe.config',
+    'Skrinshoter.Update.exe',
     'NLog.config',
     'scrrec\scrrec.exe',
     'scrrec\avcodec-60.dll',

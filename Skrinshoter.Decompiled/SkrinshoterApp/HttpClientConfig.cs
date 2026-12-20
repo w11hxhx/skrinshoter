@@ -67,7 +67,9 @@ public static class HttpClientConfig
         }).ConfigurePrimaryHttpMessageHandler(CreateHttpClientHandler);
 		services.AddHttpClient("ExternalScreenshotUpload", (IServiceProvider sp, HttpClient client) =>
 		{
-			ConfigureHttpClient(sp, client);
+			// Public image hosts do not need the installation identifier.
+			client.Timeout = Timeout.InfiniteTimeSpan;
+			client.DefaultRequestHeaders.UserAgent.ParseAdd("Skrinshoter/" + sp.GetRequiredService<AppInfoProvider>().Version);
 		}).ConfigurePrimaryHttpMessageHandler(CreateHttpClientHandler).AddPolicyHandler(CreateNoRetryPolicy(TimeSpan.FromMinutes(2.0)));
 		return services;
 	}

@@ -28,26 +28,61 @@ try {
     $stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
     try {
         $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
-        $transform = New-Object Windows.Graphics.Imaging.BitmapTransform
-        $limit = [Windows.Media.Ocr.OcrEngine]::MaxImageDimension
-        $scale = [Math]::Min(1.0, $limit / [double][Math]::Max($decoder.PixelWidth, $decoder.PixelHeight))
-        $transform.ScaledWidth = [uint32][Math]::Max(1, [Math]::Floor($decoder.PixelWidth * $scale))
-        $transform.ScaledHeight = [uint32][Math]::Max(1, [Math]::Floor($decoder.PixelHeight * $scale))
-        $bitmap = Await ($decoder.GetSoftwareBitmapAsync([Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8, [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied, $transform, [Windows.Graphics.Imaging.ExifOrientationMode]::IgnoreExifOrientation, [Windows.Graphics.Imaging.ColorManagementMode]::DoNotColorManage)) ([Windows.Graphics.Imaging.SoftwareBitmap])
-        try {
-            $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-            if ($null -eq $engine) {
-                # A language pack may be installed without being in the user's preferred languages.
-                foreach ($language in [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages) {
-                    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($language)
-                    if ($null -ne $engine) { break }
-                }
+        $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+        if ($null -eq $engine) {
+            # A language pack may be installed without being in the user's preferred languages.
+            foreach ($language in [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages) {
+                $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($language)
+                if ($null -ne $engine) { break }
             }
-            if ($null -eq $engine) { throw 'Install an OCR language in Windows Settings > Time & language > Language & region > Language options.' }
-            $result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-            $text = ($result.Lines | ForEach-Object { $_.Text }) -join [Environment]::NewLine
-            [Console]::Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)))
-        } finally { $bitmap.Dispose() }
+        }
+        if ($null -eq $engine) { throw 'Install an OCR language in Windows Settings > Time & language > Language & region > Language options.' }
+        # Enlarge small UI text. Split long captures instead of shrinking every line.
+        $limit = [int][Windows.Media.Ocr.OcrEngine]::MaxImageDimension
+        $scale = [Math]::Min(2.0, [Math]::Min(2400.0, $limit) / $decoder.PixelWidth)
+        if ($decoder.PixelWidth -gt 2400) { $scale = [Math]::Min(1.0, $limit / [double]$decoder.PixelWidth) }
+        $width = [uint32][Math]::Max(1, [Math]::Floor($decoder.PixelWidth * $scale))
+        $height = [int][Math]::Max(1, [Math]::Floor($decoder.PixelHeight * $scale))
+        $step = [Math]::Min(3000, $limit - 192)
+        $previousBand = @()
+        $lines = New-Object 'Collections.Generic.List[string]'
+        for ($top = 0; $top -lt $height; $top += $step) {
+            $start = [Math]::Max(0, $top - 96)
+            $end = [Math]::Min($height, $top + $step + 96)
+            $transform = New-Object Windows.Graphics.Imaging.BitmapTransform
+            $transform.ScaledWidth = $width
+            $transform.ScaledHeight = [uint32]$height
+            $transform.InterpolationMode = [Windows.Graphics.Imaging.BitmapInterpolationMode]::Cubic
+            $bounds = New-Object Windows.Graphics.Imaging.BitmapBounds
+            $bounds.X = 0
+            $bounds.Y = [uint32]$start
+            $bounds.Width = $width
+            $bounds.Height = [uint32]($end - $start)
+            $transform.Bounds = $bounds
+            $bitmap = Await ($decoder.GetSoftwareBitmapAsync([Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8, [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied, $transform, [Windows.Graphics.Imaging.ExifOrientationMode]::IgnoreExifOrientation, [Windows.Graphics.Imaging.ColorManagementMode]::DoNotColorManage)) ([Windows.Graphics.Imaging.SoftwareBitmap])
+            try {
+                $result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+                $nextBand = @()
+                foreach ($line in $result.Lines) {
+                    if (!$line.Words.Count) { continue }
+                    $box = @($line.Words)[0].BoundingRect
+                    $center = $start + $box.Y + $box.Height / 2
+                    # Recognition can shift a box across a seam by a pixel or two.
+                    if ($center -lt ($top - 48) -or $center -ge ($top + $step + 48)) { continue }
+                    if ($center -lt ($top + 48) -and ($previousBand | Where-Object {
+                        [Math]::Abs($_.Y - $center) -lt [Math]::Max(4, $box.Height / 2) -and
+                        ($_.Text -eq $line.Text -or [Math]::Abs($_.X - $box.X) -lt $box.Height)
+                    })) { continue }
+                    if ($center -ge ($top + $step - 48)) {
+                        $nextBand += [pscustomobject]@{ X = $box.X; Y = $center; Text = $line.Text }
+                    }
+                    $lines.Add($line.Text)
+                }
+                $previousBand = $nextBand
+            } finally { $bitmap.Dispose() }
+        }
+        $text = $lines -join [Environment]::NewLine
+        [Console]::Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)))
     } finally { $stream.Dispose() }
 } catch { [Console]::Error.Write($_.Exception.Message); exit 1 }
 ";

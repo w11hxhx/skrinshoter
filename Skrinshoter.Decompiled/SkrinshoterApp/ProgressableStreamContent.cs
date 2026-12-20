@@ -2,13 +2,14 @@ using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SkrinshoterApp;
 
 public class ProgressableStreamContent : HttpContent
 {
-	private const int defaultBufferSize = 4096;
+	private readonly CancellationToken cancellationToken;
 
 	private Stream content;
 
@@ -18,7 +19,7 @@ public class ProgressableStreamContent : HttpContent
 
 	private IProgress<long> progressHandler;
 
-	public ProgressableStreamContent(Stream content, IProgress<long> progressHandler, int bufferSize = 4096)
+	public ProgressableStreamContent(Stream content, IProgress<long> progressHandler, int bufferSize = 4096, CancellationToken cancellationToken = default)
 	{
 		if (content == null)
 		{
@@ -28,6 +29,7 @@ public class ProgressableStreamContent : HttpContent
 		{
 			throw new ArgumentOutOfRangeException("bufferSize");
 		}
+		this.cancellationToken = cancellationToken;
 		this.content = content;
 		this.bufferSize = bufferSize;
 		this.progressHandler = progressHandler;
@@ -50,16 +52,15 @@ public class ProgressableStreamContent : HttpContent
 		}
 		contentConsumed = true;
 		byte[] buffer = new byte[bufferSize];
-		_ = content.Length;
 		long uploaded = 0L;
 		while (true)
 		{
-			int length = await content.ReadAsync(buffer, 0, buffer.Length);
+			int length = await content.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
 			if (length <= 0)
 			{
 				break;
 			}
-			await stream.WriteAsync(buffer, 0, length);
+			await stream.WriteAsync(buffer, 0, length, cancellationToken).ConfigureAwait(false);
 			uploaded += length;
 			progressHandler?.Report(uploaded);
 		}

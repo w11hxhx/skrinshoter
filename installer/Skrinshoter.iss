@@ -1,5 +1,5 @@
 ﻿#ifndef AppVersion
-  #define AppVersion "4.87.4.15"
+  #define AppVersion "4.87.4.16"
 #endif
 
 #define AppName "Skrinshoter"

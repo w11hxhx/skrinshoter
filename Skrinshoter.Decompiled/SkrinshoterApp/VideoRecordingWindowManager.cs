@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -27,7 +27,6 @@ public class VideoRecordingWindowManager : BaseDisposable
 
 	private readonly SelectAudioDevicesVM selectAudioDevicesVM;
 
-	private readonly SelectCameraDevicesVM selectCameraDevicesVM;
 
 	private readonly IMediator mediator;
 
@@ -44,6 +43,9 @@ public class VideoRecordingWindowManager : BaseDisposable
 	private readonly Dictionary<OverlayWindowVM, OverlayWindow> overlayWindowsVMs = new Dictionary<OverlayWindowVM, OverlayWindow>();
 
 	private VideoRecordingControlWindow controlWindow;
+    private VideoAnnotationSession annotations;
+    private NotificationService annotationNotifications;
+    private Rectangle annotationBounds;
 
 	private VideoRecordingControlWindowVM controlWindowVM;
 
@@ -57,9 +59,7 @@ public class VideoRecordingWindowManager : BaseDisposable
 
 	private AudioLevelMeter outputAudioLevelMeter;
 
-	private VideoRecordingCameraWindow cameraWindow;
 
-	private VideoRecordingCameraWindowVM cameraWindowVM;
 
 	private int frameRate;
 
@@ -71,17 +71,15 @@ public class VideoRecordingWindowManager : BaseDisposable
 
 	private TaskCompletionSource<VideoRecordingAreaSelection> tcs;
 
-	public VideoRecordingWindowManager(SettingsManager settingsManager, Dispatcher dispatcher, SelectAudioDevicesVM selectAudioDevicesVM, SelectCameraDevicesVM selectCameraDevicesVM, IMediator mediator, VideoRecordingMutedMicrophoneWarningManager mutedMicrophoneWarningManager, LoggerFactory loggerFactory)
+	public VideoRecordingWindowManager(SettingsManager settingsManager, Dispatcher dispatcher, SelectAudioDevicesVM selectAudioDevicesVM, IMediator mediator, VideoRecordingMutedMicrophoneWarningManager mutedMicrophoneWarningManager, LoggerFactory loggerFactory)
 	{
 		this.settingsManager = settingsManager;
 		this.dispatcher = dispatcher;
 		this.selectAudioDevicesVM = selectAudioDevicesVM;
-		this.selectCameraDevicesVM = selectCameraDevicesVM;
 		this.mediator = mediator;
 		this.mutedMicrophoneWarningManager = mutedMicrophoneWarningManager;
 		this.loggerFactory = loggerFactory;
 		logger = loggerFactory.CreateLogger<VideoRecordingWindowManager>();
-		selectCameraDevicesVM.PropertyChanged += SelectCameraDevicesVM_PropertyChanged;
 		mutedMicrophoneWarningManager.WindowPlacementRequested += (object _, VideoRecordingMutedMicrophoneWindow warningWindow) =>
 		{
 			PlaceMutedMicrophoneWarningWindow(warningWindow);
@@ -95,6 +93,7 @@ public class VideoRecordingWindowManager : BaseDisposable
 			return dispatcher.InvokeAsync(() => SelectVideoRecordingArea(diskName, frameRate, notificationService, videoModule)).Task.Unwrap();
 		}
 		this.diskName = diskName;
+        annotationNotifications = notificationService;
 		this.frameRate = frameRate;
 		stateManager = new OverlayWindowStateManager();
 		stateManager.StateChanged += StateManager_StateChanged;
@@ -125,15 +124,15 @@ public class VideoRecordingWindowManager : BaseDisposable
 			controlWindow.PreviewKeyDown += Window_PreviewKeyDown;
 			inputAudioLevelMeter = new AudioLevelMeter(dispatcher);
 			outputAudioLevelMeter = new AudioLevelMeter(dispatcher);
-			controlWindowVM = new VideoRecordingControlWindowVM(settingsManager.Settings, selectAudioDevicesVM, selectCameraDevicesVM, inputAudioLevelMeter, outputAudioLevelMeter, mediator, ConfirmRecordingCancellation);
+			controlWindowVM = new VideoRecordingControlWindowVM(settingsManager.Settings, selectAudioDevicesVM, inputAudioLevelMeter, outputAudioLevelMeter, mediator, ConfirmRecordingCancellation);
 			controlWindow.DataContext = controlWindowVM;
+            controlWindowVM.DrawingRequested += ToggleDrawing;
 			controlWindow.DragMoveFinished += ControlWindow_DragMoveFinished;
 			controlWindow.Left = 1000000.0;
 			controlWindow.Show();
 			maxControlPanelSize = controlWindow.MeasureAndFreezeMaxSize();
 			controlWindow.HidePanel();
 			controlWindowVM.PropertyChanged += ControlWindowVM_PropertyChanged;
-			UpdateCameraWindow();
 			CreateSelectionHintObjects();
 			overlayWindow?.Activate();
 			tcs = new TaskCompletionSource<VideoRecordingAreaSelection>();
@@ -171,7 +170,10 @@ public class VideoRecordingWindowManager : BaseDisposable
 			dispatcher.Invoke(Hide);
 			return;
 		}
-		inputAudioLevelMeter?.Dispose();
+		annotations?.Dispose();
+        annotations = null;
+        if (controlWindowVM != null) controlWindowVM.DrawingRequested -= ToggleDrawing;
+        inputAudioLevelMeter?.Dispose();
 		inputAudioLevelMeter = null;
 		outputAudioLevelMeter?.Dispose();
 		outputAudioLevelMeter = null;
@@ -187,7 +189,6 @@ public class VideoRecordingWindowManager : BaseDisposable
 		overlayWindowsVMs.Clear();
 		controlWindow?.ForceClose();
 		controlWindow = null;
-		DestroyCameraWindow();
 		overlayWindowManager = null;
 	}
 
@@ -257,6 +258,7 @@ public class VideoRecordingWindowManager : BaseDisposable
 		else
 		{
 			controlWindowVM?.SetPauseState(paused);
+            annotations?.SetPaused(paused);
 			mutedMicrophoneWarningManager.SetPauseState(paused);
 		}
 	}
@@ -293,7 +295,6 @@ public class VideoRecordingWindowManager : BaseDisposable
 		case OverlayWindowState.MovingFrame:
 		case OverlayWindowState.ResizingFrame:
 			controlWindow.HidePanel();
-			UpdateCameraWindow();
 			break;
 		case OverlayWindowState.Selected:
 		{
@@ -310,7 +311,6 @@ public class VideoRecordingWindowManager : BaseDisposable
 				{
 					controlWindowVM.State = VideoRecordingControlWindowState.Recording;
 				}
-				UpdateCameraWindow();
 				controlWindow?.ShowPanel();
 				controlWindow?.Focus();
 			}
@@ -319,7 +319,6 @@ public class VideoRecordingWindowManager : BaseDisposable
 		case OverlayWindowState.Canceling:
 			areaSelectionManager.Clear();
 			controlWindow.HidePanel();
-			UpdateCameraWindow();
 			break;
 		case OverlayWindowState.Canceled:
 			Hide();
@@ -359,6 +358,7 @@ public class VideoRecordingWindowManager : BaseDisposable
 				string monitorName = monitor.MonitorName;
 				Rectangle rectangle = monitor.GetRectangle();
 				Rectangle selectedAreaInScreenCoordinates = selectedWindowVM.GetSelectedAreaInScreenCoordinates();
+                annotationBounds = selectedAreaInScreenCoordinates;
 				selectedAreaInScreenCoordinates.Offset(-rectangle.X, -rectangle.Y);
 				if (!controlWindowVM.Settings.ShowVideoControlPanel)
 				{
@@ -380,6 +380,26 @@ public class VideoRecordingWindowManager : BaseDisposable
 			ScheduleControlWindowReposition();
 		}
 	}
+
+    private void ToggleDrawing(object sender, EventArgs e)
+    {
+        if (controlWindowVM?.State != VideoRecordingControlWindowState.Recording || controlWindowVM.Paused) return;
+        if (annotations == null)
+        {
+            try
+            {
+                var session = new VideoAnnotationSession(annotationBounds, settingsManager);
+                annotations = session;
+                session.Closed += (_, __) => { if (annotations == session) annotations = null; };
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Failed to open video annotations");
+                annotationNotifications?.ShowError("Не удалось открыть рисование поверх видео: " + exception.Message);
+            }
+        }
+        else annotations.ToggleDrawing();
+    }
 
 	private void ControlWindow_DragMoveFinished(object sender, DragMoveFinishedEventArgs e)
 	{
@@ -544,137 +564,6 @@ public class VideoRecordingWindowManager : BaseDisposable
 		}
 	}
 
-	private void SelectCameraDevicesVM_PropertyChanged(object sender, PropertyChangedEventArgs e)
-	{
-		if (!dispatcher.CheckAccess())
-		{
-			dispatcher.Invoke(() =>
-			{
-				SelectCameraDevicesVM_PropertyChanged(sender, e);
-			});
-		}
-		else if (e.PropertyName == "EffectiveCameraDeviceId")
-		{
-			UpdateCameraWindow();
-		}
-	}
-
-	private void CameraWindowVM_PropertyChanged(object sender, PropertyChangedEventArgs e)
-	{
-		if (!dispatcher.CheckAccess())
-		{
-			dispatcher.Invoke(() =>
-			{
-				CameraWindowVM_PropertyChanged(sender, e);
-			});
-			return;
-		}
-		if (e.PropertyName == "WindowShape")
-		{
-			UpdateCameraWindow();
-		}
-		if (e.PropertyName == "State" || e.PropertyName == "ErrorMessage")
-		{
-			UpdateCameraDeviceErrorMessage();
-		}
-	}
-
-	private void UpdateCameraWindow()
-	{
-		OverlayWindow overlayWindow = overlayWindowManager?.GetSelectedWindow();
-		OverlayWindowVM overlayWindowVM = overlayWindowManager?.GetSelectedWindowVM();
-		if (overlayWindow == null || overlayWindowVM == null)
-		{
-			DestroyCameraWindow();
-			return;
-		}
-		string effectiveCameraDeviceId = selectCameraDevicesVM.EffectiveCameraDeviceId;
-		if (effectiveCameraDeviceId == null)
-		{
-			DestroyCameraWindow();
-			return;
-		}
-		if (cameraWindowVM != null && cameraWindowVM.CameraDeviceId != effectiveCameraDeviceId)
-		{
-			DestroyCameraWindow();
-		}
-		if (cameraWindow == null)
-		{
-			cameraWindow = new VideoRecordingCameraWindow();
-			cameraWindow.WindowActivated += (object s, EventArgs e) =>
-			{
-				controlWindow?.Activate();
-			};
-			cameraWindow.Width = 0.0;
-			cameraWindow.Height = 0.0;
-			cameraWindow.Show();
-			cameraWindow.Hide();
-		}
-		if (!stateManager.State.In(OverlayWindowState.Selected, OverlayWindowState.Recording))
-		{
-			if (cameraWindow.IsVisible)
-			{
-				cameraWindow.Hide();
-			}
-			return;
-		}
-		if (cameraWindowVM == null)
-		{
-			cameraWindowVM = new VideoRecordingCameraWindowVM(settingsManager, dispatcher, cameraWindow, effectiveCameraDeviceId, frameRate, loggerFactory);
-			cameraWindowVM.PropertyChanged += CameraWindowVM_PropertyChanged;
-			cameraWindow.DataContext = cameraWindowVM;
-		}
-		Rect area = areaSelectionManager.Area;
-		if (area.Width < cameraWindowVM.WindowMinWidth || area.Height < cameraWindowVM.WindowMinHeight)
-		{
-			DestroyCameraWindow();
-			return;
-		}
-		cameraWindowVM.SelectionRectangle = overlayWindowVM.GetSelectedAreaInScreenCoordinates();
-		Rect rect = cameraWindowVM.CalculateWindowRect(area);
-		cameraWindowVM.CanUpdateCameraCapturer = false;
-		cameraWindow.Width = rect.Width;
-		cameraWindow.Height = rect.Height;
-		if (!cameraWindow.IsVisible)
-		{
-			cameraWindow.SetPosition(overlayWindow.PointToScreen(new System.Windows.Point(0.0, 0.0)));
-		}
-		cameraWindow.SetPosition(overlayWindow.PointToScreen(rect.Location));
-		cameraWindowVM.CanUpdateCameraCapturer = true;
-		if (!cameraWindow.IsVisible)
-		{
-			cameraWindow.Show();
-		}
-	}
-
-	private void DestroyCameraWindow()
-	{
-		cameraWindow?.ForceClose();
-		cameraWindow = null;
-		if (cameraWindowVM != null)
-		{
-			cameraWindowVM.PropertyChanged -= CameraWindowVM_PropertyChanged;
-			cameraWindowVM.Dispose();
-			cameraWindowVM = null;
-		}
-		selectCameraDevicesVM.CameraDeviceErrorMessage = null;
-	}
-
-	private void UpdateCameraDeviceErrorMessage()
-	{
-		if (cameraWindowVM != null)
-		{
-			if (cameraWindowVM.State == VideoRecordingCameraWindowState.Error)
-			{
-				selectCameraDevicesVM.CameraDeviceErrorMessage = cameraWindowVM.ErrorMessage;
-			}
-			else if (cameraWindowVM.State == VideoRecordingCameraWindowState.Streaming)
-			{
-				selectCameraDevicesVM.CameraDeviceErrorMessage = null;
-			}
-		}
-	}
-
 	private void CreateSelectionHintObjects()
 	{
 		foreach (OverlayWindow window in overlayWindowManager.Windows)
@@ -691,8 +580,6 @@ public class VideoRecordingWindowManager : BaseDisposable
 	{
 		if (disposing)
 		{
-			cameraWindowVM?.Dispose();
-			cameraWindowVM = null;
 		}
 	}
 }

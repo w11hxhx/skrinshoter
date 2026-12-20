@@ -82,7 +82,7 @@ public static class ImageHelpers
 		string text2 = Path.GetTempPath() + Guid.NewGuid().ToString() + text;
 		if (imageFormat == ImageFormat.Jpeg)
 		{
-			EncoderParameters encoderParameters = new EncoderParameters();
+			using EncoderParameters encoderParameters = new EncoderParameters();
 			encoderParameters.Param[0] = new EncoderParameter(Encoder.Quality, jpegQuality);
 			using FileStream stream = new FileStream(text2, FileMode.Create, FileAccess.Write);
 			bitmap.Save(stream, imageEncoder, encoderParameters);

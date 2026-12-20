@@ -83,16 +83,27 @@ public class UndoManager : LocalizableObservableObject
 
 	public void RegisterAction(IUndoableAction action)
 	{
-		if (suppressionLevel <= 0 && (!(action is IMergeableAction action2) || undo.Count <= 0 || !(undo.Peek() is IMergeableAction mergeableAction) || !mergeableAction.TryMerge(action2)))
+		if (suppressionLevel > 0)
 		{
-			logger.LogInformation("Editor action: {action}", action);
-			undo.Push(action);
-			redo.Clear();
-			RaiseCanExecuteChanged();
-			if (action is AddObjectAction addObjectAction)
+			return;
+		}
+		if (action is IMergeableAction next && undo.Count > 0 &&
+			undo.Peek() is IMergeableAction previous && previous.TryMerge(next))
+		{
+			if (redo.Count > 0)
 			{
-				ObjectAdded?.Invoke(this, new ObjectAddedEventArgs(addObjectAction.VisualObject));
+				redo.Clear();
+				RaiseCanExecuteChanged();
 			}
+			return;
+		}
+		logger.LogInformation("Editor action: {action}", action);
+		undo.Push(action);
+		redo.Clear();
+		RaiseCanExecuteChanged();
+		if (action is AddObjectAction added)
+		{
+			ObjectAdded?.Invoke(this, new ObjectAddedEventArgs(added.VisualObject));
 		}
 	}
 

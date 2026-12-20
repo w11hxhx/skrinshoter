@@ -48,6 +48,28 @@ try {
             throw "Official binding $name was reset during migration."
         }
     }
+    if ($legacy.PSObject.Properties['ScrollingScreenshotHotkey']) {
+        $swap = $settingsStore.Deserialize($legacyJson)
+        $normalizer.Normalize($swap)
+        $swap.AreaScreenshotHotkey = $legacy.ActiveWindowScreenshotHotkey
+        $swap.ActiveWindowScreenshotHotkey = $legacy.AreaScreenshotHotkey
+        $calls = [Collections.Generic.List[string]]::new()
+        $remove = [Action[SkrinshoterApp.Hotkey]]{param($key) $calls.Add("-" + $key.Key)}
+        $add = [Action[SkrinshoterApp.Hotkey,int]]{param($key,$id) $calls.Add("$id" + $key.Key)}
+        $method = $assembly.GetType('SkrinshoterApp.BackgroundServices.KeyboardHotkeyService').GetMethod('UpdateBindings',[Reflection.BindingFlags]'Static,NonPublic')
+        if ($method) {
+            $method.Invoke($null,@($legacy,$swap,$remove,$add))
+            if (($calls -join ',') -ne '-A,-W,1W,2A') { throw "Hotkey swap failed $calls" }
+        }
+        $legacy.ScrollingScreenshotHotkey = $legacy.RecordVideoHotkey
+        $legacy.VideoAnnotationLifetimeSeconds = 61
+        $normalizer.Normalize($legacy)
+        if (!$legacy.ScrollingScreenshotHotkey.IsEmpty -or $legacy.RecordVideoHotkey.Key.ToString() -ne 'R') {
+            throw 'Scrolling shortcut displaced an existing recording shortcut.'
+        }
+        if ($legacy.VideoAnnotationLifetimeSeconds -ne 3) { throw 'Invalid annotation lifetime persisted.' }
+        Write-Host 'PASS: scrolling shortcut conflicts and annotation limits.'
+    }
     Write-Host 'PASS: all six non-default official screenshot/recording bindings survive deserialization and normalization.'
 
     $results = [SkrinshoterApp.ScreenshotUploadResult[]]@(
@@ -63,7 +85,7 @@ try {
     $provider.Headers.Add('Authorization', 'Bearer test')
 	$provider.FormFields.Add('album', 'screenshots')
     $first.CustomUploadProviders.Add($provider)
-    $first.ShowEditorPrint = $false
+    $first.HasSeenDrawOverHint = $true
     $first.IncludeServiceNames = $false
     $first.CheckForUpdates = $false
     $first.SkippedForkUpdateVersion = '9.8.7.6'
@@ -74,7 +96,7 @@ try {
     $json = [Newtonsoft.Json.JsonConvert]::SerializeObject($first)
     $restored = [Newtonsoft.Json.JsonConvert]::DeserializeObject($json, [SkrinshoterApp.Settings])
     if ($restored.CheckForUpdates -or $restored.SkippedForkUpdateVersion -ne '9.8.7.6') { throw 'Fork update preferences did not survive serialization.' }
-    if ($restored.ShowEditorPrint -or $restored.IncludeServiceNames -or $restored.ImageSearchGoogle) { throw 'New settings did not survive serialization.' }
+    if (!$restored.HasSeenDrawOverHint -or $restored.IncludeServiceNames -or $restored.ImageSearchGoogle) { throw 'New settings did not survive serialization.' }
     if ($restored.CustomUploadProviders.Count -ne 1 -or $restored.CustomUploadProviders[0].Headers['Authorization'] -ne 'Bearer test') { throw 'Custom services did not survive serialization.' }
 	if ($restored.CustomUploadProviders[0].FormFields['album'] -ne 'screenshots') { throw 'Custom form fields did not survive serialization.' }
     if (-not $first.ScreenshotUploadDestinations.HasFlag([SkrinshoterApp.ScreenshotUploadDestination]::Nuuls)) { throw 'Nuuls missing from defaults.' }

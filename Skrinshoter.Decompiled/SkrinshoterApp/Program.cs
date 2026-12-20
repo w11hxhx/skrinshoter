@@ -90,7 +90,6 @@ internal class Program
 			App requiredService = host.Services.GetRequiredService<App>();
 			requiredService.InitializeComponent();
 			Services.GetRequiredService<SystemInfoLogger>().LogSystemInfo();
-			Services.GetRequiredService<CameraMicrophoneLinker>();
 			requiredService.Dispatcher.InvokeAsync(async () =>
 			{
 				Services.GetServices<IHostedService>().ToList();

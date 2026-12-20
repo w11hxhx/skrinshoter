@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
@@ -8,7 +8,7 @@ namespace SkrinshoterApp;
 
 public class BlurredImageProvider
 {
-	private readonly Dictionary<OverlayWindowVM, Task<BitmapSource>> cache = new Dictionary<OverlayWindowVM, Task<BitmapSource>>();
+	private readonly ConditionalWeakTable<OverlayWindowVM, Task<BitmapSource>> cache = new ConditionalWeakTable<OverlayWindowVM, Task<BitmapSource>>();
 
 	private static readonly ThreadLocal<Random> _rng = new ThreadLocal<Random>(() => new Random(Guid.NewGuid().GetHashCode()));
 
@@ -28,7 +28,7 @@ public class BlurredImageProvider
 					writeableBitmap.Freeze();
 					return writeableBitmap;
 				}));
-				cache[overlayWindowVM] = value;
+				cache.Add(overlayWindowVM, value);
 			}
 			return value;
 		}
@@ -43,12 +43,12 @@ public class BlurredImageProvider
 		int num = Math.Max(1, (int)Math.Round(4.0 * monitorScaleFactor));
 		int r = Math.Max(1, (int)Math.Ceiling(20.0 * monitorScaleFactor / (double)num));
 		WriteableBitmap writeableBitmap = new WriteableBitmap(src);
-		if (num > 1)
+		if (num > 1 && src.PixelWidth >= 2 * num && src.PixelHeight >= 2 * num)
 		{
 			writeableBitmap = writeableBitmap.Resize(writeableBitmap.PixelWidth / num, writeableBitmap.PixelHeight / num, WriteableBitmapExtensions.Interpolation.Bilinear);
 		}
 		GaussianBlur(writeableBitmap, r);
-		if (num > 1)
+		if (num > 1 && src.PixelWidth >= 2 * num && src.PixelHeight >= 2 * num)
 		{
 			writeableBitmap = writeableBitmap.Resize(src.PixelWidth, src.PixelHeight, WriteableBitmapExtensions.Interpolation.Bilinear);
 		}
@@ -96,9 +96,9 @@ public class BlurredImageProvider
 				tmp[num2 + i] = (ClampByte(num6) << 24) | (ClampByte(num5) << 16) | (ClampByte(num4) << 8) | ClampByte(num3);
 			}
 		});
-		Parallel.For(0, w, (int x) =>
+		Parallel.For(0, h, (int y) =>
 		{
-			for (int i = 0; i < h; i++)
+			for (int x = 0; x < w; x++)
 			{
 				float num2 = 0f;
 				float num3 = 0f;
@@ -106,7 +106,7 @@ public class BlurredImageProvider
 				float num5 = 0f;
 				for (int j = -r; j <= r; j++)
 				{
-					int num6 = Clamp(i + j, 0, h - 1);
+					int num6 = Clamp(y + j, 0, h - 1);
 					int num7 = tmp[num6 * w + x];
 					float num8 = k[j + r];
 					num2 += (float)(num7 & 0xFF) * num8;
@@ -114,7 +114,7 @@ public class BlurredImageProvider
 					num4 += (float)((num7 >> 16) & 0xFF) * num8;
 					num5 += (float)((num7 >> 24) & 0xFF) * num8;
 				}
-				src[i * w + x] = (ClampByte(num5) << 24) | (ClampByte(num4) << 16) | (ClampByte(num3) << 8) | ClampByte(num2);
+				src[y * w + x] = (ClampByte(num5) << 24) | (ClampByte(num4) << 16) | (ClampByte(num3) << 8) | ClampByte(num2);
 			}
 		});
 	}

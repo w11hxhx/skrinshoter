@@ -101,7 +101,6 @@ public class SettingsWindowVM : LocalizableObservableObject
 
 	public SelectAudioDevicesVM SelectAudioDevicesVM { get; }
 
-	public SelectCameraDevicesVM SelectCameraDevicesVM { get; }
 
 	public KeyboardHotkeyMonitor KeyboardHotkeyMonitor { get; }
 
@@ -240,7 +239,7 @@ public class SettingsWindowVM : LocalizableObservableObject
 
 	public IRelayCommand SelectAllScreenshotUploadServicesCommand => selectAllScreenshotUploadServicesCommand ?? (selectAllScreenshotUploadServicesCommand = new RelayCommand(SelectAllScreenshotUploadServices));
 
-	public SettingsWindowVM(SettingsManager settingsManager, IMediator mediator, AppInfoProvider appInfoProvider, LanguagesProvider languagesProvider, ScreenshotFileFormatsProvider screenshotFileFormatsProvider, JpegQualityLevelsProvider jpegQualityLevelsProvider, VideoQualityLevelsProvider videoQualityLevelsProvider, SelectAudioDevicesVM selectAudioDevicesVM, SelectCameraDevicesVM selectCameraDevicesVM, ClipboardService clipboardService, KeyboardHotkeyMonitor keyboardHotkeyMonitor, CloudStorageVM cloudStorageVM)
+	public SettingsWindowVM(SettingsManager settingsManager, IMediator mediator, AppInfoProvider appInfoProvider, LanguagesProvider languagesProvider, ScreenshotFileFormatsProvider screenshotFileFormatsProvider, JpegQualityLevelsProvider jpegQualityLevelsProvider, VideoQualityLevelsProvider videoQualityLevelsProvider, SelectAudioDevicesVM selectAudioDevicesVM, ClipboardService clipboardService, KeyboardHotkeyMonitor keyboardHotkeyMonitor, CloudStorageVM cloudStorageVM)
 	{
 		this.settingsManager = settingsManager;
 		this.mediator = mediator;
@@ -250,7 +249,6 @@ public class SettingsWindowVM : LocalizableObservableObject
 		this.jpegQualityLevelsProvider = jpegQualityLevelsProvider;
 		this.videoQualityLevelsProvider = videoQualityLevelsProvider;
 		SelectAudioDevicesVM = selectAudioDevicesVM;
-		SelectCameraDevicesVM = selectCameraDevicesVM;
 		this.clipboardService = clipboardService;
 		KeyboardHotkeyMonitor = keyboardHotkeyMonitor;
 		CloudStorageVM = cloudStorageVM;

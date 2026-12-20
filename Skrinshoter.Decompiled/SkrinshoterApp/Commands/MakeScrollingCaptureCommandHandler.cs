@@ -27,19 +27,20 @@ public class MakeScrollingCaptureCommandHandler : MakeScreenshotCommandHandler, 
 	{
 		if (operationStateService.TryStartOperation(OperationType.Screenshot))
 		{
+			long operationId = operationStateService.OperationId;
 			try
 			{
-				await Execute();
+				await Execute(operationId);
 			}
 			finally
 			{
-				operationStateService.StopOperation();
+				operationStateService.StopOperation(operationId);
 			}
 		}
 		return Unit.Value;
 	}
 
-	private async Task Execute()
+	private async Task Execute(long operationId)
 	{
 		if (!scrollingCaptureAvailabilityService.CanCreateScrollingCapture())
 		{
@@ -67,7 +68,8 @@ public class MakeScrollingCaptureCommandHandler : MakeScreenshotCommandHandler, 
 		}
 		finally
 		{
-			scrollingCaptureWindowManager.Hide();
+			if (operationStateService.OperationId == operationId)
+				scrollingCaptureWindowManager.Hide();
 		}
 	}
 }

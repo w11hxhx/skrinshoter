@@ -15,7 +15,6 @@
         <CheckBox Margin="0,6,8,6" Content="Загрузить в Скриншотер" IsChecked="{Binding Settings.ShowEditorUploadToCloud}" />
         <CheckBox Margin="0,6,8,6" Content="Загрузить во все сервисы" IsChecked="{Binding Settings.ShowEditorUploadToAll}" />
         <CheckBox Margin="0,6,8,6" Content="Копировать изображение" IsChecked="{Binding Settings.ShowEditorCopyToClipboard}" />
-        <CheckBox Margin="0,6,8,6" Content="Печать" IsChecked="{Binding Settings.ShowEditorPrint}" />
         <CheckBox Margin="0,6,8,6" Content="Сохранить файл" IsChecked="{Binding Settings.ShowEditorSaveToFile}" />
         <CheckBox Margin="0,6,8,6" Content="Распознать текст" IsChecked="{Binding Settings.ShowEditorRecognizeText}" />
         <CheckBox Margin="0,6,8,6" Content="Поиск по фото" IsChecked="{Binding Settings.ShowEditorImageSearch}" />
@@ -34,7 +33,7 @@
         <CheckBox Margin="0,6,8,6" Content="Отменить" IsChecked="{Binding Settings.ShowEditorUndo}" />
       </UniformGrid></GroupBox>
       <GroupBox Header="Поиск по фото" Margin="0,16,0,0"><StackPanel>
-        <TextBlock TextWrapping="Wrap" Text="Снимок отправляется напрямую выбранным поисковикам. Результаты открываются в браузере." />
+        <TextBlock TextWrapping="Wrap" Text="Яндекс получает снимок напрямую. Для Google Lens снимок загружается во все встроенные сервисы и включённые пользовательские загрузчики. Копии могут остаться доступными по ссылке на нескольких сайтах." />
         <CheckBox Margin="0,8,0,0" Content="Яндекс Картинки" IsChecked="{Binding Settings.ImageSearchYandex}" />
         <CheckBox Margin="0,8,0,0" Content="Google Lens" IsChecked="{Binding Settings.ImageSearchGoogle}" />
       </StackPanel></GroupBox>

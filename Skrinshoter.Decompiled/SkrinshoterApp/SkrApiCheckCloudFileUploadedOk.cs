@@ -20,6 +20,7 @@ internal class SkrApiCheckCloudFileUploadedOk
 	internal async Task<bool> StartAsync()
 	{
 		string requestUri = "/api/app/v1/check-file-uploaded-ok?fileId=" + uID;
-		return (await httpClient.GetAsync(requestUri)).StatusCode == HttpStatusCode.OK;
+		using var response = await httpClient.GetAsync(requestUri);
+		return response.StatusCode == HttpStatusCode.OK;
 	}
 }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Buffers;
 using System.ComponentModel;
 using System.Drawing;
@@ -76,7 +76,7 @@ public class ScreenCapturerGdi
 			}
 			try
 			{
-				if (!PInvoke.BitBlt(hDC2, 0, 0, captureArea.Width, captureArea.Height, hDC, captureArea.Left, captureArea.Top, ROP_CODE.SRCCOPY))
+				if (!PInvoke.BitBlt(hDC2, 0, 0, captureArea.Width, captureArea.Height, hDC, captureArea.Left, captureArea.Top, ROP_CODE.SRCCOPY | ROP_CODE.CAPTUREBLT))
 				{
 					throw new WinApiException("BitBlt()", new Win32Exception());
 				}

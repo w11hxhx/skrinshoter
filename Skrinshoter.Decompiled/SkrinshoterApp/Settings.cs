@@ -27,7 +27,7 @@ public sealed class Settings
 
 	public bool ShowEditorCopyToClipboard { get; set; } = true;
 
-	public bool ShowEditorPrint { get; set; } = true;
+	public bool HasSeenDrawOverHint { get; set; }
 
 	public bool ShowEditorSaveToFile { get; set; } = true;
 
@@ -68,6 +68,12 @@ public sealed class Settings
 	public bool ImageSearchBing { get; set; } = true;
 
 	public bool ImageSearchTinEye { get; set; } = true;
+
+    [JsonProperty("hotkey_scrolling_capture")]
+    public Hotkey ScrollingScreenshotHotkey { get; set; } = new Hotkey(ModifierKeys.Control | ModifierKeys.Alt, Key.Snapshot);
+
+    [JsonProperty("video_drawing_auto_clear_seconds")]
+    public int VideoAnnotationLifetimeSeconds { get; set; } = 3;
 
 	public const string DefaultDeviceId = "Default";
 
@@ -207,96 +213,7 @@ public sealed class Settings
 		}
 	}
 
-	[JsonProperty("camera_window_relative_rect")]
-	public Rect CameraWindowRelativeRect
-	{
-		[CompilerGenerated]
-		get
-		{
-			MethodBase methodFromHandle = MethodBase.GetCurrentMethod();
-			Attribute[] customAttributes = Attribute.GetCustomAttributes(typeof(Settings), typeof(UIThreadAttribute));
-			UIThreadAttribute uIThreadAttribute = (UIThreadAttribute)customAttributes[(nint)customAttributes.LongLength - 1];
-			object[] args = new object[0];
-			uIThreadAttribute.Init(this, methodFromHandle, args);
-			uIThreadAttribute.OnEntry();
-			try
-			{
-				Rect result = field;
-				uIThreadAttribute.OnExit();
-				return result;
-			}
-			catch (Exception exception)
-			{
-				uIThreadAttribute.OnException(exception);
-				throw;
-			}
-		}
-		[CompilerGenerated]
-		set
-		{
-			MethodBase methodFromHandle = MethodBase.GetCurrentMethod();
-			Attribute[] customAttributes = Attribute.GetCustomAttributes(typeof(Settings), typeof(UIThreadAttribute));
-			UIThreadAttribute uIThreadAttribute = (UIThreadAttribute)customAttributes[(nint)customAttributes.LongLength - 1];
-			uIThreadAttribute.Init(this, methodFromHandle, new object[1] { value });
-			uIThreadAttribute.OnEntry();
-			try
-			{
-				field = value;
-				uIThreadAttribute.OnExit();
-			}
-			catch (Exception exception)
-			{
-				uIThreadAttribute.OnException(exception);
-				throw;
-			}
-		}
-	}
 
-	[JsonProperty("camera_window_shape")]
-	[JsonConverter(typeof(SafeStringEnumConverter), new object[] { 0 })]
-	public VideoRecordingCameraWindowShape CameraWindowShape
-	{
-		[CompilerGenerated]
-		get
-		{
-			MethodBase methodFromHandle = MethodBase.GetCurrentMethod();
-			Attribute[] customAttributes = Attribute.GetCustomAttributes(typeof(Settings), typeof(UIThreadAttribute));
-			UIThreadAttribute uIThreadAttribute = (UIThreadAttribute)customAttributes[(nint)customAttributes.LongLength - 1];
-			object[] args = new object[0];
-			uIThreadAttribute.Init(this, methodFromHandle, args);
-			uIThreadAttribute.OnEntry();
-			try
-			{
-				VideoRecordingCameraWindowShape result = field;
-				uIThreadAttribute.OnExit();
-				return result;
-			}
-			catch (Exception exception)
-			{
-				uIThreadAttribute.OnException(exception);
-				throw;
-			}
-		}
-		[CompilerGenerated]
-		set
-		{
-			MethodBase methodFromHandle = MethodBase.GetCurrentMethod();
-			Attribute[] customAttributes = Attribute.GetCustomAttributes(typeof(Settings), typeof(UIThreadAttribute));
-			UIThreadAttribute uIThreadAttribute = (UIThreadAttribute)customAttributes[(nint)customAttributes.LongLength - 1];
-			uIThreadAttribute.Init(this, methodFromHandle, new object[1] { value });
-			uIThreadAttribute.OnEntry();
-			try
-			{
-				field = value;
-				uIThreadAttribute.OnExit();
-			}
-			catch (Exception exception)
-			{
-				uIThreadAttribute.OnException(exception);
-				throw;
-			}
-		}
-	}
 
 	[JsonProperty("capture_cursor")]
 	public bool DrawCursorOnScreenshot
@@ -388,95 +305,7 @@ public sealed class Settings
 		}
 	}
 
-	[JsonProperty("capture_camera_device_id")]
-	public string CaptureCameraDeviceId
-	{
-		[CompilerGenerated]
-		get
-		{
-			MethodBase methodFromHandle = MethodBase.GetCurrentMethod();
-			Attribute[] customAttributes = Attribute.GetCustomAttributes(typeof(Settings), typeof(UIThreadAttribute));
-			UIThreadAttribute uIThreadAttribute = (UIThreadAttribute)customAttributes[(nint)customAttributes.LongLength - 1];
-			object[] args = new object[0];
-			uIThreadAttribute.Init(this, methodFromHandle, args);
-			uIThreadAttribute.OnEntry();
-			try
-			{
-				string result = field;
-				uIThreadAttribute.OnExit();
-				return result;
-			}
-			catch (Exception exception)
-			{
-				uIThreadAttribute.OnException(exception);
-				throw;
-			}
-		}
-		[CompilerGenerated]
-		set
-		{
-			MethodBase methodFromHandle = MethodBase.GetCurrentMethod();
-			Attribute[] customAttributes = Attribute.GetCustomAttributes(typeof(Settings), typeof(UIThreadAttribute));
-			UIThreadAttribute uIThreadAttribute = (UIThreadAttribute)customAttributes[(nint)customAttributes.LongLength - 1];
-			uIThreadAttribute.Init(this, methodFromHandle, new object[1] { value });
-			uIThreadAttribute.OnEntry();
-			try
-			{
-				field = value;
-				uIThreadAttribute.OnExit();
-			}
-			catch (Exception exception)
-			{
-				uIThreadAttribute.OnException(exception);
-				throw;
-			}
-		}
-	}
 
-	[JsonProperty("is_capture_camera_device_off")]
-	public bool? IsCaptureCameraDeviceOff
-	{
-		[CompilerGenerated]
-		get
-		{
-			MethodBase methodFromHandle = MethodBase.GetCurrentMethod();
-			Attribute[] customAttributes = Attribute.GetCustomAttributes(typeof(Settings), typeof(UIThreadAttribute));
-			UIThreadAttribute uIThreadAttribute = (UIThreadAttribute)customAttributes[(nint)customAttributes.LongLength - 1];
-			object[] args = new object[0];
-			uIThreadAttribute.Init(this, methodFromHandle, args);
-			uIThreadAttribute.OnEntry();
-			try
-			{
-				bool? result = field;
-				uIThreadAttribute.OnExit();
-				return result;
-			}
-			catch (Exception exception)
-			{
-				uIThreadAttribute.OnException(exception);
-				throw;
-			}
-		}
-		[CompilerGenerated]
-		set
-		{
-			MethodBase methodFromHandle = MethodBase.GetCurrentMethod();
-			Attribute[] customAttributes = Attribute.GetCustomAttributes(typeof(Settings), typeof(UIThreadAttribute));
-			UIThreadAttribute uIThreadAttribute = (UIThreadAttribute)customAttributes[(nint)customAttributes.LongLength - 1];
-			uIThreadAttribute.Init(this, methodFromHandle, new object[1] { value });
-			uIThreadAttribute.OnEntry();
-			try
-			{
-				field = value;
-				uIThreadAttribute.OnExit();
-			}
-			catch (Exception exception)
-			{
-				uIThreadAttribute.OnException(exception);
-				throw;
-			}
-		}
-	}
 
 	[JsonProperty("capture_input_audio_device_id")]
 	public string CaptureInputAudioDeviceId
@@ -2585,9 +2414,7 @@ public sealed class Settings
 		AppId = Guid.NewGuid().ToString("B").ToUpperInvariant();
 		Language = LanguagesProvider.Default;
 		Autostart = true;
-		CameraWindowRelativeRect = new Rect(0.05, 0.7, 0.15, 0.25);
 		DrawCursorOnVideo = true;
-		CaptureCameraDeviceId = "";
 		CaptureInputAudioDeviceId = "Default";
 		CaptureOutputAudioDeviceId = "Default";
 		CheckForUpdates = true;

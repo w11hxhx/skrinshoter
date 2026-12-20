@@ -6,8 +6,7 @@ public enum ScreenshotEditingAction
 	UploadToCloud,
 	UploadToAll,
 	CopyToClipboard,
-	Print,
-	SaveToFile,
+	SaveToFile = 5,
 	Close,
 	RecognizeText,
 	ImageSearch

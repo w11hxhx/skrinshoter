@@ -84,6 +84,7 @@ public sealed class ForkUpdateService
             {
                 byte[] buffer = new byte[81920];
                 long received = 0;
+                int lastPercent = -1;
                 int count;
                 while ((count = await source.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) > 0)
                 {
@@ -91,7 +92,8 @@ public sealed class ForkUpdateService
                     if (received > release.Size) throw new InvalidDataException("Размер архива отличается от опубликованного.");
                     sha.TransformBlock(buffer, 0, count, null, 0);
                     await target.WriteAsync(buffer, 0, count, token).ConfigureAwait(false);
-                    progress?.Report((int)(received * 100 / release.Size));
+                    int percent = (int)(received * 100 / release.Size);
+                    if (percent != lastPercent) progress?.Report(lastPercent = percent);
                 }
                 sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
                 string actual = BitConverter.ToString(sha.Hash).Replace("-", "");

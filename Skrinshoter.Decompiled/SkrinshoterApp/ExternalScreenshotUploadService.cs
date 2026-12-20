@@ -53,19 +53,19 @@ public sealed class ExternalScreenshotUploadService
 		this.progressWindowService = progressWindowService;
 	}
 
-	public async Task<ScreenshotUploadResult> UploadAsync(ScreenshotUploadDestination destination, string filePath, CancellationToken cancellationToken)
+	public async Task<ScreenshotUploadResult> UploadAsync(ScreenshotUploadDestination destination, string filePath, CancellationToken cancellationToken, bool showProgress = true)
 	{
 		if (!Providers.TryGetValue(destination, out Provider provider))
 		{
 			throw new ArgumentOutOfRangeException(nameof(destination));
 		}
 
-		return await UploadAsync(new CustomUploadProvider { Name = provider.Name, Url = provider.RequestUrl, ImageLink = provider.ResponseProperty }, filePath, cancellationToken, destination);
+		return await UploadAsync(new CustomUploadProvider { Name = provider.Name, Url = provider.RequestUrl, ImageLink = provider.ResponseProperty }, filePath, cancellationToken, destination, showProgress);
 	}
 
-	public async Task<ScreenshotUploadResult> UploadAsync(CustomUploadProvider provider, string filePath, CancellationToken cancellationToken, ScreenshotUploadDestination destination = ScreenshotUploadDestination.Custom)
+	public async Task<ScreenshotUploadResult> UploadAsync(CustomUploadProvider provider, string filePath, CancellationToken cancellationToken, ScreenshotUploadDestination destination = ScreenshotUploadDestination.Custom, bool showProgress = true)
 	{
-		using IProgressSession session = progressWindowService.TryShow("Загрузка в " + provider.Name, true, externalToken: cancellationToken);
+		using IProgressSession session = progressWindowService.TryShow("Загрузка в " + provider.Name, showProgress, externalToken: cancellationToken);
 		session.SetIndeterminate(false);
 		cancellationToken = session.Token;
 		using HttpClient httpClient = httpClientFactory.CreateClient(HttpClientConfig.Names.ExternalScreenshotUpload);

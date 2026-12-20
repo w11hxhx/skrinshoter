@@ -204,11 +204,17 @@ public abstract class MakeScreenshotCommandHandler
 				}
 				return;
 			}
-            if (settings.ImageSearchYandex)
-                await SearchAsync("Яндекс Картинки", async () =>
-                    await mediator.Send(new OpenUrlInBrowserCommand(await DirectImageSearch.UploadToYandexAsync(path))));
-            if (settings.ImageSearchGoogle)
-                await SearchAsync("Google Lens", () => GoogleLensBrowserSearch.OpenAsync(path));
+            // Both providers read the PNG, so another capture can start immediately.
+            operationStateService.StopOperation();
+            var yandex = settings.ImageSearchYandex
+                ? SearchAsync("Яндекс Картинки", async () =>
+                    await mediator.Send(new OpenUrlInBrowserCommand(await DirectImageSearch.UploadToYandexAsync(path))))
+                : Task.CompletedTask;
+            var google = settings.ImageSearchGoogle
+                ? SearchAsync("Google Lens", () => screenshotUploadCoordinator.SearchGoogleAsync(path,
+                    url => mediator.Send(new OpenUrlInBrowserCommand(url))))
+                : Task.CompletedTask;
+            await Task.WhenAll(yandex, google);
 
             async Task SearchAsync(string name, Func<Task> search)
             {

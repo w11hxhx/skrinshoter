@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath($PSScriptRoot)
 $artifactsDirectory = Join-Path $repoRoot 'artifacts'
-$appVersion = '4.87.4.15'
+$appVersion = '4.87.4.16'
 
 $buildParameters = @{
     Configuration = $Configuration
@@ -73,7 +73,7 @@ if (Test-Path -LiteralPath $sourceDirectory) {
 }
 New-Item -ItemType Directory -Path $sourceDirectory | Out-Null
 
-$sourceTrees = @('Dependencies.Source', 'Skrinshoter.Decompiled', '.github', 'installer', 'tests')
+$sourceTrees = @('Dependencies.Source', 'Skrinshoter.Decompiled', '.github', 'installer', 'tests', 'Updater')
 foreach ($tree in $sourceTrees) {
     $source = Join-Path $repoRoot $tree
     $destination = Join-Path $sourceDirectory $tree

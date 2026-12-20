@@ -119,7 +119,6 @@
     <ProjectReference Include="$(RepositoryRoot)Dependencies.Source\AudioVideoCore\AudioVideoCore.csproj" />
     <ProjectReference Include="$(RepositoryRoot)Dependencies.Source\ScreenRecorderCommon\ScreenRecorderCommon.csproj" />
     <ProjectReference Include="$(RepositoryRoot)Dependencies.Source\MouseHook\MouseHook.csproj" />
-    <ProjectReference Include="$(RepositoryRoot)Dependencies.Source\CameraCapture\CameraCapture.csproj" />
     <ProjectReference Include="$(RepositoryRoot)Dependencies.Source\KeyboardHook\KeyboardHook.csproj" />
     <ProjectReference Include="$(RepositoryRoot)Dependencies.Source\CalcBinding\CalcBinding.csproj" />
     <ProjectReference Include="$(RepositoryRoot)Dependencies.Source\scrrec\scrrec.csproj" ReferenceOutputAssembly="false" />

@@ -7,7 +7,12 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Skrinshoter.Decompiled/SkrinshoterApp/FilePostUploader.cs" />
+    <Compile Include="../../Skrinshoter.Decompiled/SkrinshoterApp/ProgressableStreamContent.cs" />
+    <Compile Include="../../Skrinshoter.Decompiled/SkrinshoterApp/CloudStorageQuotaExceededException.cs" />
+    <Compile Include="../../Skrinshoter.Decompiled/SkrinshoterApp/Common/SynchronousProgress.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="../../Skrinshoter.Decompiled/SkrinshoterApp/GoogleLensBrowserSearch.cs" />
     <Compile Include="ForkUpdateTests.cs" />
     <Compile Include="../../Skrinshoter.Decompiled/SkrinshoterApp/AppUpdateCheckWindowVM.cs" />
     <Compile Include="../../Skrinshoter.Decompiled/SkrinshoterApp/ForkUpdateInstaller.cs" />

@@ -278,16 +278,6 @@ public class ScreenshotEditingWindowManager
 					return;
 				}
 			}
-			PrintDialogService printDialogService = null;
-			if (e.Action == ScreenshotEditingAction.Print)
-			{
-				printDialogService = new PrintDialogService(loggerFactory.CreateLogger<PrintDialogService>());
-				if (!printDialogService.Show(overlayWindowManager.GetSelectedWindow()))
-				{
-					logger.LogInformation("Print canceled");
-					return;
-				}
-			}
 			SaveEditorSettings();
 			if (e.Action != ScreenshotEditingAction.Close)
 			{
@@ -301,10 +291,6 @@ public class ScreenshotEditingWindowManager
 				using (MemoryHandle memoryHandle = sharedMemoryRawImage.Data[0].Pin())
 				{
 					renderTargetBitmap.CopyPixels(new Int32Rect(selectedAreaInRelativeScreenCoordinates.X, selectedAreaInRelativeScreenCoordinates.Y, selectedAreaInRelativeScreenCoordinates.Width, selectedAreaInRelativeScreenCoordinates.Height), (IntPtr)memoryHandle.Pointer, sharedMemoryRawImage.Stride[0] * sharedMemoryRawImage.Format.Height, sharedMemoryRawImage.Stride[0]);
-				}
-				if (printDialogService != null)
-				{
-					new BitmapPrintService().Print(sharedMemoryRawImage.ToBitmapSource(), printDialogService.PrinterName, printDialogService.PrintTicket);
 				}
 				SaveLastSelectionArea(selectedWindowVM);
 			}
@@ -389,13 +375,6 @@ public class ScreenshotEditingWindowManager
 		{
 			switch (key)
 			{
-			case Key.P:
-				if (e.KeyboardDevice.Modifiers == ModifierKeys.Control)
-				{
-					ActionWindowVM_ActionSelected(sender, new ScreenshotEditingActionSelectedEventArgs(ScreenshotEditingAction.Print));
-					return;
-				}
-				break;
 			case Key.S:
 				if (e.KeyboardDevice.Modifiers == ModifierKeys.Control)
 				{
@@ -560,6 +539,21 @@ public class ScreenshotEditingWindowManager
 			if (!drawingWindow.IsVisible)
 			{
 				drawingWindow.Show();
+                if (!settings.HasSeenDrawOverHint)
+                {
+                    var hint = new System.Windows.Controls.ToolTip
+                    {
+                        PlacementTarget = drawingWindow,
+                        Placement = System.Windows.Controls.Primitives.PlacementMode.Right,
+                        Content = "Зажмите Ctrl и начните рисовать поверх фигуры, чтобы создать новую.",
+                        IsHitTestVisible = false,
+                        StaysOpen = true
+                    };
+                    hint.IsOpen = true;
+                    settings.HasSeenDrawOverHint = true;
+                    hintPending = true;
+                    CloseHintAsync(drawingWindow, hint);
+                }
 			}
 			if (!actionWindow.IsVisible)
 			{
@@ -594,11 +588,23 @@ public class ScreenshotEditingWindowManager
 		}
 	}
 
+    private bool hintPending;
+
+    private static async void CloseHintAsync(Window owner, System.Windows.Controls.ToolTip hint)
+    {
+        void Close(object sender, DependencyPropertyChangedEventArgs args) => hint.IsOpen = false;
+        owner.IsVisibleChanged += Close;
+        await Task.Delay(5500);
+        owner.IsVisibleChanged -= Close;
+        hint.IsOpen = false;
+    }
+
 	private void SaveEditorSettings()
 	{
 		if (drawingWindowVM != null)
 		{
-			bool flag = false;
+			bool flag = hintPending;
+            hintPending = false;
 			DrawingTool selectedTool = drawingWindowVM.SelectedTool;
 			if (settings.EditorSelectedTool != selectedTool)
 			{

@@ -37,6 +37,64 @@ public sealed class ScreenshotUploadCoordinator
 		this.settingsManager = settingsManager;
 	}
 
+	internal async Task SearchGoogleAsync(string path, Func<Uri, Task> open, CancellationToken cancellationToken = default,
+		Func<Uri, CancellationToken, Task<bool>> checkImage = null)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		stop.CancelAfter(TimeSpan.FromSeconds(30));
+		var pending = new List<Task<Uri>>();
+		checkImage ??= GoogleLensBrowserSearch.IsImageAsync;
+
+		async Task<Uri> TryProvider(string name, Func<Task<string>> upload)
+		{
+			try
+			{
+				string link = await upload();
+				stop.Token.ThrowIfCancellationRequested();
+				if (!GoogleLensBrowserSearch.TryParseLink(link, out var image)) return null;
+				var direct = GoogleLensBrowserSearch.DirectImage(image);
+				if (await checkImage(direct, stop.Token)) return direct;
+			}
+			catch (OperationCanceledException) { }
+			catch (Exception error)
+			{
+				logger.LogWarning("Lens upload failed for {provider}: {reason}", name, error.GetType().Name);
+			}
+			return null;
+		}
+
+		foreach (var target in ExternalDestinations)
+			pending.Add(TryProvider(target.ToString(), async () =>
+				(await externalUploadService.UploadAsync(target, path, stop.Token, showProgress: false)).Url));
+		foreach (var provider in settingsManager.Settings.CustomUploadProviders.Where(p => p.Enabled).ToArray())
+			pending.Add(TryProvider(provider.Name, async () =>
+				(await externalUploadService.UploadAsync(provider, path, stop.Token, showProgress: false)).Url));
+		pending.Add(TryProvider("Skrinshoter", () => cloudFileUploadService.UploadSearchImageAsync(path, stop.Token)));
+
+		try
+		{
+			while (pending.Count > 0)
+			{
+				var finished = await Task.WhenAny(pending);
+				pending.Remove(finished);
+				var image = await finished;
+				cancellationToken.ThrowIfCancellationRequested();
+				if (image == null) continue;
+				stop.Cancel();
+				await open(GoogleLensBrowserSearch.ResultsUrl(image));
+				return;
+			}
+			throw new InvalidOperationException("No public image link available for Google Lens.");
+		}
+		finally
+		{
+			stop.Cancel();
+			// The caller deletes the PNG immediately after this method returns.
+			await Task.WhenAll(pending);
+		}
+	}
+
 	public async Task<IReadOnlyList<ScreenshotUploadResult>> UploadAsync(string filePath, string friendlyBaseFileName, string windowTitle, bool isScrollingCapture, ScreenshotUploadDestination destinations, CancellationToken cancellationToken = default)
 	{
 		destinations &= ScreenshotUploadDestination.All;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -118,7 +118,7 @@ public class RecordVideoCommandHandler : IRequestHandler<RecordVideoCommand, Uni
 			DiskSpaceMonitor diskSpaceMonitor = new DiskSpaceMonitor(savePath);
 			using AudioCaptureSession audioCaptureSession = audioCaptureSessionFactory();
 			audioCaptureSession.Begin();
-			SendAudioLevelMonitoringCommand(VideoModuleCommand.audioLevelStart, new List<string>(4)
+			await SendAudioLevelMonitoringCommand(VideoModuleCommand.audioLevelStart, new List<string>(4)
 			{
 				audioCaptureSession.InputDeviceId,
 				audioCaptureSession.IsInputMuted ? "1" : "0",

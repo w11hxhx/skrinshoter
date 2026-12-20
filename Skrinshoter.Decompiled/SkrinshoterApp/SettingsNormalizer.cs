@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,7 +11,6 @@ namespace SkrinshoterApp;
 
 public class SettingsNormalizer
 {
-	private const string LegacyNoCameraDeviceId = "NoCamera";
 
 	private const string LegacyNoSoundDeviceId = "NoSound";
 
@@ -31,6 +30,7 @@ public class SettingsNormalizer
 
 	public void Normalize(Settings settings)
 	{
+        if (settings.VideoAnnotationLifetimeSeconds < 1 || settings.VideoAnnotationLifetimeSeconds > 60) settings.VideoAnnotationLifetimeSeconds = 3;
   settings.CustomUploadProviders ??= new System.Collections.ObjectModel.ObservableCollection<CustomUploadProvider>();
 		if (!new[] { 480, 720, 1080, 1440, 2160 }.Contains(settings.VideoResolutionHeight))
 		{
@@ -145,26 +145,6 @@ public class SettingsNormalizer
 		}
 		settings.UseDirectLinkForScreenshot = false;
 		settings.UseDirectLinkForVideo = false;
-		Rect cameraWindowRelativeRect = settings.CameraWindowRelativeRect;
-		cameraWindowRelativeRect.X = MathEx.Clamp(cameraWindowRelativeRect.X, 0.0, 1.0);
-		cameraWindowRelativeRect.Y = MathEx.Clamp(cameraWindowRelativeRect.Y, 0.0, 1.0);
-		cameraWindowRelativeRect.Width = MathEx.Clamp(cameraWindowRelativeRect.Width, 0.0, 1.0);
-		cameraWindowRelativeRect.Height = MathEx.Clamp(cameraWindowRelativeRect.Height, 0.0, 1.0);
-		if (cameraWindowRelativeRect.X + cameraWindowRelativeRect.Width > 1.0)
-		{
-			cameraWindowRelativeRect.X = 1.0 - cameraWindowRelativeRect.Width;
-		}
-		if (cameraWindowRelativeRect.Y + cameraWindowRelativeRect.Height > 1.0)
-		{
-			cameraWindowRelativeRect.Y = 1.0 - cameraWindowRelativeRect.Height;
-		}
-		if (settings.CameraWindowRelativeRect != cameraWindowRelativeRect)
-		{
-			NormalizeValue((Rect v) =>
-			{
-				settings.CameraWindowRelativeRect = v;
-			}, "CameraWindowRelativeRect", settings.CameraWindowRelativeRect, cameraWindowRelativeRect);
-		}
 		string screenshotSavePath = settings.ScreenshotSavePath;
 		try
 		{
@@ -255,14 +235,11 @@ public class SettingsNormalizer
 				settings.UploadScreenshotToAllHotkey = v;
 			}, "UploadScreenshotToAllHotkey", settings.UploadScreenshotToAllHotkey, Hotkey.Empty);
 		}
-		if (settings.CaptureCameraDeviceId == "NoCamera")
-		{
-			NormalizeValue((string v) =>
-			{
-				settings.CaptureCameraDeviceId = v;
-			}, "CaptureCameraDeviceId", settings.CaptureCameraDeviceId, "");
-			settings.IsCaptureCameraDeviceOff = true;
-		}
+        if (!settings.ScrollingScreenshotHotkey.IsEmpty && !hashSet.Add(settings.ScrollingScreenshotHotkey))
+        {
+            NormalizeValue((Hotkey value) => settings.ScrollingScreenshotHotkey = value,
+                "ScrollingScreenshotHotkey", settings.ScrollingScreenshotHotkey, Hotkey.Empty);
+        }
 		string captureInputAudioDeviceId;
 		if (settings.CaptureInputAudioDeviceId == "NoSound")
 		{
