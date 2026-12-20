@@ -34,6 +34,8 @@ jobs:
         shell: powershell
         run: powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tests/Verify-Media.ps1
 
+      - name: Verify update checks at startup
+        run: powershell.exe -STA -NoProfile -ExecutionPolicy Bypass -File tests/Verify-StartupUpdate.ps1
       - name: Verify native update and rollback
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Verify-NativeUpdate.ps1
       - name: Verify screenshot tool rendering

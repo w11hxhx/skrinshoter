@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath($PSScriptRoot)
 $artifactsDirectory = Join-Path $repoRoot 'artifacts'
-$appVersion = '4.87.4.16'
+$appVersion = '4.87.4.17'
 
 $buildParameters = @{
     Configuration = $Configuration
