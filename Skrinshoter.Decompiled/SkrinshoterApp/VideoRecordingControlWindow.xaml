@@ -180,7 +180,7 @@
               </c:Binding>
             </UIElement.Visibility>
           </Button>
-          <Button Content="Рисовать" Command="{Binding ToggleDrawingCommand}" Padding="10,0" ToolTip="Пометки в видео: перо, стрелки, фигуры и текст">
+          <Button Style="{StaticResource VideoPanelButtonStyle}" local:IconProperties.Icon="{StaticResource ScreenshotEditingDrawingWindowPencilNormalImage}" Command="{Binding ToggleDrawingCommand}" ToolTip="Пометки в видео: перо, стрелки, фигуры и текст">
             <Button.Visibility><c:Binding><c:Binding.Path>State == local:VideoRecordingControlWindowState.Recording</c:Binding.Path></c:Binding></Button.Visibility>
             <Button.IsEnabled><c:Binding><c:Binding.Path>!Paused</c:Binding.Path></c:Binding></Button.IsEnabled>
           </Button>

@@ -1,4 +1,4 @@
-﻿param([string]$BuildDirectory = (Join-Path $PSScriptRoot '..\Skrinshoter.Decompiled\bin\Release\net48'), [switch]$TestHardwareCapture, [switch]$TestRecording)
+param([string]$BuildDirectory = (Join-Path $PSScriptRoot '..\Skrinshoter.Decompiled\bin\Release\net48'), [switch]$TestHardwareCapture, [switch]$TestRecording)
 $ErrorActionPreference = 'Stop'
 $BuildDirectory = [IO.Path]::GetFullPath($BuildDirectory)
 Add-Type -AssemblyName WindowsBase, PresentationCore, PresentationFramework, System.Drawing, System.Windows.Forms
@@ -9,6 +9,14 @@ try {
     $null = [Reflection.Assembly]::LoadFrom((Join-Path $BuildDirectory 'Skrinshoter.exe'))
     $null = [Reflection.Assembly]::LoadFrom((Join-Path $BuildDirectory 'Microsoft.Extensions.Logging.Abstractions.dll'))
     [SkrinshoterApp.UIThread]::Initialize([Windows.Threading.Dispatcher]::CurrentDispatcher)
+    [Windows.Application]::ResourceAssembly = [SkrinshoterApp.App].Assembly
+    $app = [Windows.Application]::new()
+    foreach ($resource in 'Default','Panel','PanelButton','PanelToggleButton','PanelSeparator','ScreenshotEditingDrawingWindowImages','ScreenshotEditingActionWindowImages') {
+        $dict = [Windows.ResourceDictionary]::new()
+        $dict.set_Source([Uri]::new("pack://application:,,,/Skrinshoter;component/wpf/resources/$resource.xaml"))
+        $app.get_Resources().get_MergedDictionaries().Add($dict)
+    }
+    $app.ShutdownMode = 'OnExplicitShutdown'
     foreach ($test in @(@(0,3,1), @(2.5,3,1), @(2.85,3,0.5), @(3,3,0), @(4,3,0))) {
         $actual = [SkrinshoterApp.VideoAnnotationLifetime]::Opacity($test[0],$test[1])
         if ([Math]::Abs($actual - $test[2]) -gt 0.001) { throw 'Annotation lifetime/fade boundary is incorrect.' }
@@ -16,6 +24,7 @@ try {
     $canvas = New-Object SkrinshoterApp.VideoAnnotationCanvas
     $canvas.Width = 300; $canvas.Height = 250
     foreach ($tool in [Enum]::GetValues([SkrinshoterApp.VideoAnnotationTool])) {
+        if ($tool.ToString() -eq 'Eraser') { continue }
         $canvas.ClearAll(); $canvas.Tool = $tool
         $canvas.BeginStroke([Windows.Point]::new(20,20))
         $canvas.UpdateStroke([Windows.Point]::new(170,150))
@@ -30,6 +39,30 @@ try {
         for ($i=3; $i -lt $bytes.Length; $i+=4) { if ($bytes[$i] -gt 0) { $visible=$true; break } }
         if (-not $visible) { throw "Tool $tool produced no visible pixels." }
     }
+    $canvas.ClearAll()
+    $canvas.Tool = 'Line'
+    foreach ($y in 30,80) {
+        $canvas.BeginStroke([Windows.Point]::new(10,$y))
+        $canvas.UpdateStroke([Windows.Point]::new(150,$y))
+        $canvas.CompleteStroke()
+    }
+    $canvas.UpdateLayout()
+    $canvas.Tool = 'Eraser'
+    $canvas.BeginStroke([Windows.Point]::new(55,60))
+    if ($canvas.CompletedCount -ne 2) { throw 'Eraser removed an untouched line' }
+    $canvas.UpdateStroke([Windows.Point]::new(55,5))
+    $canvas.UpdateStroke([Windows.Point]::new(55,110))
+    $canvas.CompleteStroke()
+    if ($canvas.CompletedCount -ne 0) { throw 'Eraser missed a line' }
+    $canvas.Undo()
+    if ($canvas.CompletedCount -ne 2) { throw 'Eraser gesture did not undo as a unit' }
+    $canvas.Redo()
+    if ($canvas.CompletedCount) { throw 'Redo failed' }
+    $canvas.Undo(); $canvas.ClearVisible()
+    if ($canvas.CanRedo -or $canvas.CompletedCount) { throw 'Clear did not branch history' }
+    $canvas.Undo()
+    if ($canvas.CompletedCount -ne 2) { throw 'Clear not reversible' }
+    Write-Host 'PASS: eraser hit testing, drag, undo, redo and clear'
     $canvas.ClearAll(); $canvas.Tool = [SkrinshoterApp.VideoAnnotationTool]::Line
     $canvas.BeginStroke([Windows.Point]::new(1,1)); $canvas.CancelStroke()
     if ($canvas.HasActiveStroke -or $canvas.Children.Count -ne 0) { throw 'Cancelled stroke remained on screen.' }
@@ -38,7 +71,7 @@ try {
     $canvas.ClearAll(); $canvas.LifetimeSeconds = 0.5
     $canvas.BeginStroke([Windows.Point]::new(10,10)); $canvas.CompleteStroke()
     [Threading.Thread]::Sleep(600); $canvas.Advance()
-    if ($canvas.CompletedCount -ne 0 -or $canvas.Children.Count -ne 0) { throw 'Expired annotations retained visuals.' }
+    if ($canvas.CanUndo -or $canvas.CompletedCount -ne 0 -or $canvas.Children.Count -ne 0) { throw 'Expired annotations retained visuals.' }
     Write-Host 'PASS: all six annotation tools render, lifetime/fade boundaries, cancellation, expiration and bounded memory.'
 
     # SettingsStorage is only used for serialization; no real profile is loaded or saved.
@@ -46,6 +79,7 @@ try {
     $settings = New-Object SkrinshoterApp.Settings
     $settingsManager = New-Object SkrinshoterApp.SettingsManager $settings, $storage, ([Microsoft.Extensions.Logging.Abstractions.NullLogger[SkrinshoterApp.SettingsManager]]::Instance)
     $workArea = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    if ($env:SKR_TEST_SECONDARY) { $workArea = [Windows.Forms.Screen]::AllScreens[1].WorkingArea }
     $area = [Drawing.Rectangle]::new($workArea.X+30,$workArea.Y+30,[Math]::Min(800,$workArea.Width-60),[Math]::Min(500,$workArea.Height-60))
     $background = [Windows.Window]::new()
     $background.WindowStyle = 'None'; $background.ResizeMode='NoResize'; $background.ShowInTaskbar=$false; $background.Topmost=$true
@@ -60,6 +94,53 @@ try {
     $overlay = $session.GetType().GetField('overlay',$flags).GetValue($session)
     $toolbar = $session.GetType().GetField('toolbar',$flags).GetValue($session)
     $canvas = $session.GetType().GetField('canvas',$flags).GetValue($session)
+    function Get-AnnotationButton($node,$name) {
+        if ($node -is [Windows.Controls.Primitives.ButtonBase] -and $node.Name -eq $name) { return $node }
+        if ($node -is [Windows.Controls.ContentControl]) { return Get-AnnotationButton $node.Content $name }
+        if ($node -is [Windows.Controls.Panel]) {
+            foreach ($child in $node.Children) {
+                $found = Get-AnnotationButton $child $name
+                if ($found) { return $found }
+            }
+        }
+    }
+    function Invoke-AnnotationButton($name) {
+        $button = Get-AnnotationButton $toolbar.Content $name
+        if (!$button -or !$button.IsEnabled) { throw "Unavailable control $name" }
+        $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+        $toolbar.UpdateLayout()
+    }
+    $toolbar.UpdateLayout()
+    $wide = $toolbar.ActualWidth
+    if ($env:SKR_TOOLBAR_PREVIEW) {
+        $image = [Windows.Media.Imaging.RenderTargetBitmap]::new([int]$wide,[int]$toolbar.ActualHeight,96,96,[Windows.Media.PixelFormats]::Pbgra32)
+        $image.Render($toolbar.Content)
+        $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
+        $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($image))
+        $out = [IO.File]::Create($env:SKR_TOOLBAR_PREVIEW)
+        try { $encoder.Save($out) } finally { $out.Dispose() }
+    }
+    Invoke-AnnotationButton Fold
+    if ($toolbar.Content.DesiredSize.Width -ge $wide) { throw 'Fold did not reduce size' }
+    Invoke-AnnotationButton Fold
+    foreach ($tool in 'Text','Eraser','Ellipse','Rectangle','Pen','Arrow','Line') {
+        Invoke-AnnotationButton $tool
+        if ($canvas.Tool.ToString() -ne $tool -or !(Get-AnnotationButton $toolbar.Content $tool).IsChecked) { throw "Tool selection failed for $tool" }
+    }
+    Invoke-AnnotationButton Ink4
+    Invoke-AnnotationButton WidthPicker
+    Invoke-AnnotationButton Choice8
+    Invoke-AnnotationButton LifetimePicker
+    Invoke-AnnotationButton ('Choice' + $settings.VideoAnnotationLifetimeSeconds)
+    if ($canvas.Thickness -ne 8 -or $canvas.Ink -ne [Windows.Media.Brushes]::DodgerBlue) { throw 'Palette or thickness failed' }
+    $canvas.BeginStroke([Windows.Point]::new(10,10)); $canvas.CompleteStroke()
+    Invoke-AnnotationButton Undo
+    Invoke-AnnotationButton Redo
+    if ($canvas.CompletedCount -ne 1) { throw 'History buttons failed' }
+    Invoke-AnnotationButton Clear
+    if ($canvas.CompletedCount) { throw 'Clear button failed' }
+    Invoke-AnnotationButton Ink1
+    Write-Host "PASS: toolbar controls, selection, fold, history and palette ($wide DIP)"
     $canvas.Tool = [SkrinshoterApp.VideoAnnotationTool]::Line
     $canvas.LifetimeSeconds = 60; $canvas.Thickness = 12
     $canvas.BeginStroke([Windows.Point]::new(40,220)); $canvas.UpdateStroke([Windows.Point]::new(200,220)); $canvas.CompleteStroke()
@@ -87,12 +168,22 @@ public static class AnnotationWindowProbe {
     $point = $overlay.PointToScreen([Windows.Point]::new(100,220))
     $null = [Reflection.Assembly]::LoadFrom((Join-Path $BuildDirectory 'scrrec\ScreenCaptureGdi.dll'))
     $null = [Reflection.Assembly]::LoadFrom((Join-Path $BuildDirectory 'AudioVideoCore.dll'))
+    $swatch = Get-AnnotationButton $toolbar.Content Ink1
+    $samplePoint = $swatch.PointToScreen([Windows.Point]::new($swatch.ActualWidth/2,$swatch.ActualHeight/2))
+    $toolbarPixel = ([int][Math]::Round($samplePoint.Y-$area.Y)*$area.Width+[int][Math]::Round($samplePoint.X-$area.X))*4
+    function Assert-ToolbarExcluded($data,$engine) {
+        if ($toolbarPixel -lt 0 -or $toolbarPixel+2 -ge $data.Length) { throw 'Sample outside image' }
+        if ($data[$toolbarPixel] -lt 225 -or $data[$toolbarPixel+1] -lt 225 -or $data[$toolbarPixel+2] -lt 225) {
+            throw "$engine toolbar probe BGR $($data[$toolbarPixel..($toolbarPixel+2)]) at $samplePoint"
+        }
+    }
     $capturer = New-Object ScreenCaptureGdi.ScreenCapturerGdi $area, $false, ([Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory]::Instance)
     $format = New-Object AudioVideoCore.ImageFormat $area.Size, ([AudioVideoCore.PixelFormat]::BGRA)
     $image = New-Object AudioVideoCore.UnmanagedRawImage $format
     try {
         $capturer.TakeScreenshot($image)
         $pixels = $image.Data[0].ToArray()
+        Assert-ToolbarExcluded $pixels 'GDI'
         $offset = ([int][Math]::Round($point.Y-$area.Y)*$area.Width+[int][Math]::Round($point.X-$area.X))*4
         if ($pixels[$offset+2] -lt 200 -or $pixels[$offset+1] -gt 70 -or $pixels[$offset] -gt 70) { throw 'Production GDI capture did not include the red annotation.' }
     } finally { $image.Dispose() }
@@ -100,14 +191,39 @@ public static class AnnotationWindowProbe {
         $monitor = [SkrinshoterApp.WindowExtensions]::GetMonitor($overlay)
         $monitorRect = $monitor.GetRectangle()
         $localArea = [Drawing.Rectangle]::new($area.X-$monitorRect.X,$area.Y-$monitorRect.Y,$area.Width,$area.Height)
-        foreach ($engine in @('Wgc','Dda')) {
+        $engines = @('Wgc')
+        if ($TestHardwareCapture) { $engines += 'Dda' }
+        foreach ($engine in $engines) {
             $null = [Reflection.Assembly]::LoadFrom((Join-Path $BuildDirectory ("scrrec\ScreenCapture$engine.dll")))
             if ($engine -eq 'Wgc') { $capture = New-Object ScreenCaptureWgc.ScreenCapturerWgc $monitor.MonitorName, $localArea, $false, $null }
             else { $capture = New-Object ScreenCaptureDda.ScreenCapturerDda $monitor.MonitorName, $localArea, $null, $null }
             $frame = New-Object AudioVideoCore.UnmanagedRawImage $format
             try {
-                if (-not $capture.GetFrame($frame,[TimeSpan]::FromSeconds(5))) { throw "$engine returned no video frame." }
+                for ($attempt=0; ; $attempt++) {
+                    try {
+                        if (-not $capture.GetFrame($frame,[TimeSpan]::FromSeconds(5))) { throw "$engine returned no video frame." }
+                        # Desktop Duplication can initially return a frame from before the overlay was shown.
+                        if ($engine -eq 'Dda') {
+                            $first = $frame.Data[0].ToArray()
+                            if ($first[$offset+2] -lt 200 -or $first[$offset+1] -gt 70 -or $first[$offset] -gt 70) {
+                                if ($attempt -ge 5) { throw 'DDA did not receive the test desktop' }
+                                $background.Background = if ($attempt % 2) { [Windows.Media.Brushes]::White } else { [Windows.Media.Brushes]::Snow }
+                                [Windows.Forms.Application]::DoEvents()
+                                [Threading.Thread]::Sleep(160)
+                                continue
+                            }
+                        }
+                        break
+                    } catch {
+                        if ($engine -ne 'Dda' -or $attempt -ge 3 -or $_.Exception.GetBaseException().HResult.ToString('X8') -ne '887A0026') { throw }
+                        $capture.Dispose()
+                        [Windows.Forms.Application]::DoEvents()
+                        [Threading.Thread]::Sleep(400)
+                        $capture = New-Object ScreenCaptureDda.ScreenCapturerDda $monitor.MonitorName, $localArea, $null, $null
+                    }
+                }
                 $data = $frame.Data[0].ToArray()
+                Assert-ToolbarExcluded $data $engine
                 if ($data[$offset+2] -lt 200 -or $data[$offset+1] -gt 70 -or $data[$offset] -gt 70) { throw "$engine video frame did not contain the annotation." }
                 Write-Host "PASS: production $engine video capture includes the annotation."
             } finally { $frame.Dispose(); $capture.Dispose() }
